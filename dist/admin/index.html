@@ -9,7 +9,7 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/admin.css?v=1">
   <script src="/assets/config.js?v=7" defer></script>
-  <script type="module" src="/assets/admin.js?v=12"></script>
+  <script type="module" src="/assets/admin.js?v=13"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -41,7 +41,7 @@
     </section>
     <section data-page="storage" hidden>
       <section class="panel"><h2>ログイン・アクセス</h2><dl class="facts"><div><dt>アプリ独自のログイン</dt><dd>未導入</dd></div><div><dt>利用者別のサーバー保存</dt><dd>未導入</dd></div><div><dt>端末間の学習記録同期</dt><dd>なし</dd></div><div><dt>現在の記録先</dt><dd>このサイト・このブラウザのlocalStorage</dd></div></dl><p class="muted">この管理ページは通常画面にリンクを置いていません。URLによる閲覧制限や管理者認証は設けていないため、URLを知っている人は開けます。Cloudflare側で別途設定したAccess保護の有無は、この画面では判定しません。</p></section>
-      <section class="panel"><h2>このブラウザの保存状態</h2><div id="storage-summary"></div><p class="muted">この画面は保存領域を読み取るだけです。他の利用者の記録やGoogle・GitHub・Cloudflareへのログイン状態は取得しません。</p></section>
+      <section class="panel"><h2>このブラウザの保存状態</h2><div id="storage-summary"></div><p class="muted">この画面は保存領域を読み取るだけです。他の利用者の記録やGoogle・GitHub・Cloudflareへのログイン状態は取得しません。履歴の書き出し・取り込みは、学習画面の出題設定にある「履歴のバックアップ」から行えます。ファイルをサーバーへ送信しません。</p></section>
     </section>
     <section data-page="guide" hidden>
       <section class="panel"><h2>教材の更新</h2><ol class="guide"><li><strong>スプシを編集</strong><p>IDを保ったまま、韓国語・訳・解説などを修正します。新しいカードには未使用の固定IDを付けます。</p></li><li><strong>公開版の反映を待つ</strong><p>「ウェブに公開」の自動再公開を有効にします。Googleの公開CSVへの反映には数分かかる場合があります。通常の共有設定と「ウェブに公開」は別の設定です。</p></li><li><strong>この画面で接続を再確認</strong><p>「教材・接続状態」で取得成功を確認し、「CSV・セルの対応」で実際の値を確認します。管理画面ではスプシに接続できなかった場合に同梱教材を成功として扱いません。</p></li><li><strong>学習画面の一覧で確認</strong><p>学習画面に戻って再読み込みし、一覧から修正した単語を検索します。演習中の問題と採点候補はセット開始時の内容を保つため、変更は次のセットから使います。</p></li></ol><a id="sheet-link" class="text-link" target="_blank" rel="noopener noreferrer">教材スプレッドシートを開く ↗</a></section>

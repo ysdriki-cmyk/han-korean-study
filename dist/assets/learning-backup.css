@@ -1,0 +1,45 @@
+.settings-backup { margin-top: 24px; padding-top: 18px; border-top: 1px solid #e5eaf2; }
+.settings-backup summary { cursor: pointer; color: #526075; font-size: 14px; font-weight: 600; }
+.settings-backup>p { margin: 12px 0; color: #6e7b8f; font-size: 14px; line-height: 1.7; }
+.settings-backup .backup-current-count { color: #354b69; font-weight: 500; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.backup-actions .button { min-height: 46px; font-size: 14px; padding: 10px 16px; }
+.backup-undo { display: block; margin-top: 14px; min-height: 40px; padding: 6px 0; color: #2879d4; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.backup-undo[hidden] { display: none; }
+.backup-message { padding: 10px 12px; border-radius: 8px; background: #edf5ff; color: #355c89; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.backup-message.error { background: #fff1f2; color: #b24658; }
+.backup-message[hidden] { display: none; }
+#learning-restore-dialog { width: calc(100% - 32px); max-width: 580px; max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; border-radius: 18px; }
+#learning-restore-dialog[open] { display: flex; flex-direction: column; }
+#learning-restore-dialog .dialog-heading { flex-shrink: 0; margin: 0; padding: 20px 24px; border-bottom: 1px solid #e5ebf3; }
+#learning-restore-dialog .dialog-heading h2 { font-size: 21px; }
+.learning-restore-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 20px 24px 24px; }
+.restore-file { margin: 0; color: #3d516e; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.restore-date { margin: 5px 0 20px; color: #8290a3; font-size: 13px; }
+.restore-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+.restore-counts>div { padding: 14px 16px; background: #f5f8fc; border: 1px solid #e1e8f2; border-radius: 10px; }
+.restore-counts span { display: block; margin-bottom: 6px; color: #76849a; font-size: 13px; }
+.restore-counts strong { color: #2a476b; font-size: 23px; font-variant-numeric: tabular-nums; }
+.restore-strategies { margin: 0 0 18px; padding: 0; border: 0; }
+.restore-strategies legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: #526075; font-weight: 600; }
+.restore-strategies label { display: flex; align-items: flex-start; gap: 10px; margin-top: 9px; padding: 12px; border: 1px solid #dfe6f0; border-radius: 10px; cursor: pointer; }
+.restore-strategies label:has(input:checked) { border-color: #90b8ef; background: #f2f7ff; }
+.restore-strategies input { margin: 4px 0 0; accent-color: #2879ec; }
+.restore-strategies strong { display: block; color: #3b506e; font-size: 14px; font-weight: 600; }
+.restore-strategies small { display: block; margin-top: 4px; color: #7b889c; font-size: 13px; line-height: 1.7; }
+.restore-settings, .restore-empty { display: flex; align-items: flex-start; gap: 9px; color: #526075; font-size: 14px; line-height: 1.7; }
+.restore-settings input, .restore-empty input { flex-shrink: 0; margin-top: 4px; accent-color: #2879ec; }
+.restore-empty { color: #ad4859; }
+.restore-empty[hidden] { display: none; }
+.restore-result { margin: 18px 0 0; font-size: 14px; line-height: 1.8; color: #35679f; }
+.restore-warnings { color: #987435; font-size: 13px; line-height: 1.8; white-space: pre-line; }
+.learning-restore-footer { display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0; padding: 16px 24px; border-top: 1px solid #e5ebf3; }
+.learning-restore-footer .button { min-height: 46px; font-size: 14px; padding: 10px 16px; }
+@media (max-width: 600px) {
+  #learning-restore-dialog .dialog-heading { padding: 17px 20px; }
+  #learning-restore-dialog .dialog-heading h2 { font-size: 20px; }
+  .learning-restore-body { padding: 18px 20px 20px; }
+  .learning-restore-footer { padding: 14px 20px; }
+  .backup-actions { gap: 8px; }
+  .backup-actions .button { flex: 1; padding-inline: 10px; }
+}

@@ -113,6 +113,8 @@ function renderStorage() {
   const keys = [
     ['han-hanja:learning:v3', '評価・回数・履歴・復習日'],
     ['han-hanja:preferences:v4', '教材・読み書き・出題設定'],
+    ['han-hanja:study-sets:v1', '選択中のセット・文章モード・会話の絞り込み'],
+    ['han-hanja:learning-restore-undo:v1', '直前の履歴取り込みの安全コピー'],
     ['han-hanja:content:v1:kanji', '漢字教材の正常取得版'],
     ['han-hanja:content:v1:vocabulary', '単語教材の正常取得版'],
     ['han-hanja:content:v1:sentence', '文章教材の正常取得版'],
