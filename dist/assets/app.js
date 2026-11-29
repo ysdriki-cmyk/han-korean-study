@@ -30,7 +30,10 @@ import { renderStudyHome } from './study-home.js?v=11';
 import { parseCategorySheet } from './category-sheet.js?v=2';
 import { parseWordKanjiReferences, findWordKanjiReferences } from './word-kanji.js';
 import { applyBulkRating, undoBulkRating } from './bulk-rating.js';
-import { createLearningBackupControls } from './learning-backup-controls.js';
+import { createLearningBackupControls } from './learning-backup-controls.js?v=2';
+import { takeLearningTransferLink } from './learning-transfer-controls.js?v=1';
+
+const pendingTransferKey=takeLearningTransferLink();
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -1110,6 +1113,7 @@ async function init() {
     notice('選んだ教材を開けなかったため、別の教材を表示しています。', true);
   }
   cards = deckData.get(activeDeck)?.cards || []; restoreRecords(); loaded = true; syncSettingsForm(); startSession(); renderLibrary(); savePreferences();
+  if(pendingTransferKey){openSettings('common');learningBackupControls.openTransferKey(pendingTransferKey);}
   if (!cards.length) notice('学習データを読み込めませんでした。通信を確認して再読み込みしてください。', true);
   if (config.categorySetsCsvUrl || CONTENT_SOURCE_IDS.some(id => courseConfig(id).csvUrl)) {
     void refreshRemote();

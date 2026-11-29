@@ -2,6 +2,7 @@ import { DECKS, parseDeck } from './decks.js?v=10';
 import { inspectContent, inspectCategoryContent, summarizeLearning } from './admin-data.js?v=10';
 import { readContentSnapshot } from './content-cache.js?v=2';
 import { readContentDiagnostics, DIAGNOSTICS_KEY } from './content-diagnostics.js?v=4';
+import { learningTransferAvailable } from './learning-transfer.js';
 import { nextReviewFor } from './review.js?v=4';
 import { sentenceWordIssues } from './sentences.js?v=8';
 
@@ -184,6 +185,7 @@ async function recheck() {
   if (checking) return;
   checking = true; $('#recheck').disabled = true; $('#recheck').textContent = '確認中…';
   results.clear(); render();
+  void learningTransferAvailable().then(available=>{$('#transfer-service-status').textContent=available?'引き継ぎキー：D1へ接続済み（有効期限30分）':'引き継ぎキー：利用不可。D1のLEARNING_TRANSFER_DBバインディングと再デプロイを確認してください。';});
   await Promise.all(contentIds.map(async id => { results.set(id, await inspectEndpoint(id)); render(); }));
   checking = false; $('#recheck').disabled = false; $('#recheck').textContent = '接続を再確認'; render();
 }

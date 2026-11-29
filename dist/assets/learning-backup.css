@@ -9,6 +9,21 @@
 .backup-message { padding: 10px 12px; border-radius: 8px; background: #edf5ff; color: #355c89; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
 .backup-message.error { background: #fff1f2; color: #b24658; }
 .backup-message[hidden] { display: none; }
+.transfer-help { color:#6e7b8f; font-size:14px; line-height:1.7; margin:12px 0; }
+.transfer-issued { margin-top:18px; padding:18px; border:1px solid #d9e6f8; background:#f7faff; border-radius:12px; text-align:center; }
+.transfer-issued[hidden], .transfer-receive[hidden] { display:none; }
+#learning-transfer-qr { display:block; width:184px; height:184px; max-width:100%; margin:0 auto 12px; image-rendering:pixelated; }
+#learning-transfer-qr[hidden] { display:none; }
+.transfer-key { display:block; color:#234b85; font-family:ui-monospace,SFMono-Regular,monospace; font-size:16px; line-height:1.8; overflow-wrap:anywhere; user-select:all; letter-spacing:.02em; }
+.transfer-expiry { color:#6a7d98; font-size:14px; margin:10px 0 16px; }
+.transfer-issued .backup-actions { justify-content:center; }
+.transfer-receive { padding-top:18px; }
+.transfer-receive label { display:block; font-size:14px; font-weight:600; color:#526075; margin-bottom:8px; }
+#learning-transfer-input { display:block; width:100%; min-height:48px; border:1px solid #cfdae9; border-radius:9px; padding:10px 12px; font-size:16px; color:#29476d; background:white; box-sizing:border-box; }
+.transfer-receive .button { margin-top:10px; min-height:46px; font-size:14px; }
+.backup-file-fallback { margin-top:20px; }
+.backup-file-fallback summary { font-size:14px; font-weight:500; }
+.backup-file-fallback .backup-actions { margin-top:12px; }
 #learning-restore-dialog { width: calc(100% - 32px); max-width: 580px; max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; border-radius: 18px; }
 #learning-restore-dialog[open] { display: flex; flex-direction: column; }
 #learning-restore-dialog .dialog-heading { flex-shrink: 0; margin: 0; padding: 20px 24px; border-bottom: 1px solid #e5ebf3; }

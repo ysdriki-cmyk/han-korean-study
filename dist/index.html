@@ -19,9 +19,9 @@
   <link rel="stylesheet" href="./assets/conversation.css?v=2">
   <link rel="stylesheet" href="./assets/variation.css?v=1">
   <link rel="stylesheet" href="./assets/library.css?v=2">
-  <link rel="stylesheet" href="./assets/learning-backup.css?v=1">
+  <link rel="stylesheet" href="./assets/learning-backup.css?v=2">
   <script src="./assets/config.js?v=7" defer></script>
-  <script type="module" src="./assets/app.js?v=62"></script>
+  <script type="module" src="./assets/app.js?v=63"></script>
 </head>
 <body data-view="home">
 <a class="skip-link" href="#main">演習へ移動</a>
@@ -104,11 +104,29 @@
         <h3>過去に間違えたカード</h3><div id="settings-mistakes" class="choice-row" role="group" aria-label="間違えた期間"></div>
         <h3>最近演習したカードを除く</h3><div id="settings-recent" class="choice-row" role="group" aria-label="最近の演習を除外"></div>
       </details>
-      <details id="settings-backup" class="settings-backup"><summary>履歴のバックアップ</summary>
-        <p>旧端末で書き出したファイルを、新しい端末で取り込めます。</p>
+      <details id="settings-backup" class="settings-backup"><summary>履歴の引き継ぎ・バックアップ</summary>
         <p id="backup-current-count" class="backup-current-count"></p>
-        <div class="backup-actions"><button id="export-learning-backup" type="button" class="button secondary">履歴を書き出す</button><button id="import-learning-backup" type="button" class="button secondary">履歴を取り込む</button></div>
-        <input id="learning-backup-file" type="file" accept=".json,application/json" hidden>
+        <p class="transfer-help">旧端末でキーを作り、新しい端末で読み取ります。有効期限は30分です。</p>
+        <div id="learning-transfer-actions" class="backup-actions"><button id="create-learning-transfer" type="button" class="button primary">引き継ぎキーを作る</button><button id="open-learning-transfer" type="button" class="button secondary">キーで取り込む</button></div>
+        <p id="learning-transfer-unavailable" class="transfer-help" hidden>現在、引き継ぎキーを利用できません。時間をおくか、ファイルで移してください。</p>
+        <section id="learning-transfer-issued" class="transfer-issued" aria-label="発行した引き継ぎキー" hidden>
+          <canvas id="learning-transfer-qr" role="img" aria-label="新端末で読み取る引き継ぎQRコード" hidden></canvas>
+          <p class="transfer-help">新しい端末のカメラでQRを読み取るか、下のキーを入力してください。</p>
+          <output id="learning-transfer-key" class="transfer-key" aria-label="引き継ぎキー"></output>
+          <p id="learning-transfer-expiry" class="transfer-expiry" role="timer"></p>
+          <div class="backup-actions"><button id="copy-learning-transfer-key" type="button" class="button secondary">キーをコピー</button><button id="copy-learning-transfer-link" type="button" class="button secondary">リンクをコピー</button></div>
+        </section>
+        <section id="learning-transfer-receive" class="transfer-receive" aria-label="引き継ぎキーを入力" hidden>
+          <label for="learning-transfer-input">旧端末の引き継ぎキー</label>
+          <input id="learning-transfer-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="256" placeholder="キーまたは引き継ぎリンクを貼り付け">
+          <button id="receive-learning-transfer" type="button" class="button primary">履歴を確認</button>
+        </section>
+        <p id="learning-transfer-message" class="backup-message" role="status" hidden></p>
+        <button id="retry-learning-transfer-completion" type="button" class="backup-undo" hidden>取り込み完了の確認を再試行</button>
+        <details class="backup-file-fallback"><summary>ファイルで移す</summary>
+          <div class="backup-actions"><button id="export-learning-backup" type="button" class="button secondary">履歴を書き出す</button><button id="import-learning-backup" type="button" class="button secondary">履歴を取り込む</button></div>
+          <input id="learning-backup-file" type="file" accept=".json,application/json" hidden>
+        </details>
         <button id="undo-learning-restore" type="button" class="backup-undo" hidden>直前の取り込みを戻す</button>
         <p id="backup-message" class="backup-message" role="status" hidden></p>
       </details>
@@ -129,10 +147,10 @@
   <div class="learning-restore-body">
     <p id="learning-restore-file" class="restore-file"></p>
     <p id="learning-restore-date" class="restore-date"></p>
-    <div class="restore-counts"><div><span>この端末</span><strong id="learning-restore-current">0枚</strong></div><div><span>ファイルの記録</span><strong id="learning-restore-incoming">0枚</strong></div></div>
+    <div class="restore-counts"><div><span>この端末</span><strong id="learning-restore-current">0枚</strong></div><div><span>引き継ぐ記録</span><strong id="learning-restore-incoming">0枚</strong></div></div>
     <fieldset class="restore-strategies"><legend>取り込み方法</legend>
       <label><input type="radio" name="learning-restore-strategy" value="merge" checked><span><strong>今の履歴とまとめる</strong><small>重なる問題は、읽기・쓰기ごとに新しい評価を優先します。</small></span></label>
-      <label><input type="radio" name="learning-restore-strategy" value="replace"><span><strong>ファイルの履歴に置き換える</strong><small>この端末の履歴を、ファイルに保存した状態に戻します。</small></span></label>
+      <label><input type="radio" name="learning-restore-strategy" value="replace"><span><strong>受け取った履歴に置き換える</strong><small>この端末の履歴を、取り込む記録の状態に戻します。</small></span></label>
     </fieldset>
     <label class="restore-settings"><input id="learning-restore-settings" type="checkbox" checked>出題設定も引き継ぐ</label>
     <p id="learning-restore-result" class="restore-result" aria-live="polite"></p>

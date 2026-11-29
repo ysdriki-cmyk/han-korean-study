@@ -1,12 +1,14 @@
 import {createLearningBackup,parseLearningBackup,stringifyLearningBackup,summarizeLearningBackup,prepareLearningRestore,applyLearningRestore,undoLearningRestore,hasLearningRestoreUndo,MAX_BACKUP_BYTES} from './learning-backup.js';
+import {createLearningTransferControls} from './learning-transfer-controls.js?v=1';
 
-/** File transfer is entirely local; credentials and content caches are never exported. */
+/** JSON files stay local. Key transfer uploads encrypted whitelisted data only. */
 export function createLearningBackupControls({storage,onRestored,stopSpeech}) {
   const $=selector=>document.querySelector(selector),dialog=$('#learning-restore-dialog');
   const fileInput=$('#learning-backup-file');
-  let incoming=null,current=null,plan=null,readSequence=0;
+  let incoming=null,current=null,plan=null,transferReceipt=null,readSequence=0;
   const count=value=>Number(value||0).toLocaleString('ja-JP');
   const snapshot=()=>createLearningBackup(storage,{origin:location.origin});
+  const transfer=createLearningTransferControls({snapshot,onIncoming:openPreview});
   function message(text,error=false) {
     const node=$('#backup-message');node.textContent=text;node.hidden=!text;node.classList.toggle('error',error);
   }
@@ -16,6 +18,7 @@ export function createLearningBackupControls({storage,onRestored,stopSpeech}) {
       const summary=summarizeLearningBackup(snapshot());
       $('#backup-current-count').textContent=`この端末：${count(summary.recordCount)}枚の記録`;
       $('#undo-learning-restore').hidden=!hasLearningRestoreUndo(storage);
+      void transfer.refresh();
     } catch(error) {message(failure(error),true);}
   }
   function exportFile() {
@@ -49,6 +52,15 @@ export function createLearningBackupControls({storage,onRestored,stopSpeech}) {
       $('#learning-restore-error').textContent=failure(error);$('#learning-restore-error').hidden=false;
     }
   }
+  function openPreview(backup,{label,receipt=null}) {
+    stopSpeech();incoming=backup;current=snapshot();transferReceipt=receipt;
+    $('#learning-restore-file').textContent=label;
+    const exported=new Date(incoming.exportedAt);
+    $('#learning-restore-date').textContent=Number.isFinite(exported.getTime())?`書き出し：${exported.toLocaleString('ja-JP')}`:'';
+    $('input[name="learning-restore-strategy"][value="merge"]').checked=true;
+    $('#learning-restore-settings').checked=true;$('#learning-restore-empty-confirm').checked=false;
+    preview();dialog.showModal();$('#cancel-learning-restore').focus({preventScroll:true});
+  }
   async function readFile() {
     const file=fileInput.files?.[0],sequence=++readSequence;fileInput.value='';
     if(!file)return;
@@ -57,13 +69,7 @@ export function createLearningBackupControls({storage,onRestored,stopSpeech}) {
       if(file.size>MAX_BACKUP_BYTES)throw new Error('ファイルが大きすぎます。10MB以下の履歴ファイルを選んでください。');
       const text=await file.text();
       if(sequence!==readSequence)return;
-      incoming=parseLearningBackup(text);current=snapshot();
-      $('#learning-restore-file').textContent=file.name;
-      const exported=new Date(incoming.exportedAt);
-      $('#learning-restore-date').textContent=Number.isFinite(exported.getTime())?`書き出し：${exported.toLocaleString('ja-JP')}`:'';
-      $('input[name="learning-restore-strategy"][value="merge"]').checked=true;
-      $('#learning-restore-settings').checked=true;$('#learning-restore-empty-confirm').checked=false;
-      preview();dialog.showModal();$('#cancel-learning-restore').focus({preventScroll:true});
+      openPreview(parseLearningBackup(text),{label:file.name});
     } catch(error) {incoming=null;current=null;plan=null;message(failure(error),true);}
   }
   function commit() {
@@ -71,6 +77,8 @@ export function createLearningBackupControls({storage,onRestored,stopSpeech}) {
     plan.allowEmptyReplace=$('#learning-restore-empty-confirm').checked;
     try {applyLearningRestore(storage,plan);}
     catch(error) {$('#learning-restore-error').textContent=failure(error);$('#learning-restore-error').hidden=false;return;}
+    const receipt=transferReceipt;
+    if(receipt)void transfer.finishRestore(receipt);
     dialog.close();message('');refresh();onRestored('restore');
   }
   function undo() {
@@ -86,6 +94,6 @@ export function createLearningBackupControls({storage,onRestored,stopSpeech}) {
   $('#cancel-learning-restore').addEventListener('click',()=>dialog.close());
   $('#close-learning-restore').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('change',preview);
-  dialog.addEventListener('close',()=>{incoming=null;current=null;plan=null;});
-  return {refresh};
+  dialog.addEventListener('close',()=>{incoming=null;current=null;plan=null;transferReceipt=null;});
+  return {refresh,openTransferKey:transfer.openKey};
 }
