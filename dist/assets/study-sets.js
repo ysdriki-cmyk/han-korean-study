@@ -5,6 +5,7 @@ import { practiceCount } from './practice.js';
 import { sentenceCollectionCards } from './sentence-collections.js?v=3';
 import { buildConversationLessons, conversationLessonCards } from './conversations.js?v=3';
 import { buildVariationLessons, variationLessonCards } from './variations.js?v=2';
+import { variationScenesForLesson } from './variation-scenes.js';
 
 const DECKS = new Set(['kanji', 'vocabulary', 'sentence']);
 const TEXT_FIELDS = new Set(['han', 'kanji', 'hanja', 'meaning', 'english', 'tags', 'topikCategory', 'mainKorean']);
@@ -106,10 +107,11 @@ export function buildStudySets(deckId, cards, customSets = [], {collection='core
     }));
   }
   if (deckId === 'sentence' && collection === 'variation') {
-    return buildVariationLessons(source).map(lesson => ({
-      id: lesson.id, sourceId: lesson.sourceId, label: lesson.label, group: lesson.category || '一文を育てる',
-      kind: 'variation', deckId, collection,
-    }));
+    return buildVariationLessons(source).map(lesson => {
+      const scenes=variationScenesForLesson(lesson);
+      return {id:lesson.id,sourceId:lesson.sourceId,label:lesson.label,group:lesson.category||scenes[0].label,scenes,
+        kind:'variation',deckId,collection};
+    });
   }
   const sets = [{ id: 'all', label: 'すべて', group: '基本', kind: 'all', deckId }];
   if (deckId === 'kanji') {

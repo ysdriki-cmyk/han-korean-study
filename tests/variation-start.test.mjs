@@ -7,6 +7,7 @@ import { buildVariationLessons } from '../dist/assets/variations.js';
 import { buildStudySets, cardsForStudySet } from '../dist/assets/study-sets.js';
 import { ratingFor, recordAssessment } from '../dist/assets/assessment.js';
 import { getRecord } from '../dist/assets/learning.js';
+import { matchesVariationScene, variationLessonSearchText } from '../dist/assets/variation-scenes.js';
 import { applyBulkRating } from '../dist/assets/bulk-rating.js';
 
 const card=(group,order,category)=>({
@@ -95,7 +96,7 @@ function application({query='',group='all',sample=.999,availableIds=null,recordS
     initialCount:0,sessionScope:'all',hintSeeds:new Map(),position:0,revealed:false,writeResult:null,submitted:'',
     answers:new Map(),cardViews:new Map(),advancedPositions:new Set(),
     $:()=>search,
-    buildVariationLessons,cardsForStudySet,unpracticedVariationLessons,
+    buildVariationLessons,cardsForStudySet,unpracticedVariationLessons,matchesVariationScene,variationLessonSearchText,
     availableStudySets:()=>sets,
     rank:item=>ratingFor(item,records,'read'),
     randomVariationLesson:(candidates,options)=>{
@@ -184,6 +185,21 @@ test('random starts respect the actual search/category/set boundaries without fa
   assert.equal(practicedMatch.context.selectedSetIds.sentence,'');
   assert.equal(practicedMatch.context.session.length,0);
   assert.equal(practicedMatch.preferenceWrites.length,0);
+});
+
+test('broad scene selection and its search constrain the actual random practice session',()=>{
+  const app=application({group:'scene:food',query:'カフェ・食事',sample:.999});
+  assert.deepEqual(ids(app.handlers.matchingVariationLessons()),['variation:a','variation:b']);
+  app.handlers.startDefaultPractice();
+  assert.deepEqual(app.choices[0].ids,['variation:a','variation:b']);
+  assert.equal(app.context.selectedSetIds.sentence,'variation:b');
+  assert.deepEqual(ids(app.context.session),['sentence:b-1']);
+  app.context.homeGroup='scene:shopping';app.context.homeQuery='';
+  const oldSession=app.context.session,writes=app.preferenceWrites.length;
+  app.handlers.startDefaultPractice();
+  assert.deepEqual(app.choices.at(-1).ids,[]);
+  assert.equal(app.context.session,oldSession);assert.equal(app.preferenceWrites.length,writes);
+  assert.equal(JSON.stringify(app.context.records),app.before);
 });
 
 test('explicit practice affects the next exclusion while list previews and session preparation do not',()=>{

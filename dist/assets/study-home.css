@@ -202,6 +202,26 @@ body[data-view=home] .workspace-controls { display: none; }
 .study-home .home-conversation-card .home-extra-title strong { font-size: 19px; }
 .study-home .home-variation-card { grid-column: 1 / -1; }
 .study-home .home-variation-note { margin: -8px 0 22px; color: #748199; font-size: 12px; line-height: 1.7; }
+.study-home .home-variation-scenes { padding:0 24px 18px; }
+.study-home .home-scene-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.study-home .home-scene-heading h3 { margin:0; font-size:14px; font-weight:600; color:#52647e; }
+.study-home .home-scene-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.study-home .home-scene-choice { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:5px; min-height:64px; padding:11px 14px; border:1px solid #dce5f0; border-radius:10px; background:#fff; color:#425b7d; font:inherit; cursor:pointer; text-align:left; }
+.study-home .home-scene-choice strong { font-size:14px; font-weight:600; line-height:1.5; }
+.study-home .home-scene-choice>span { font-size:12px; line-height:1.4; color:#8190a5; }
+.study-home .home-scene-choice:hover { background:#f7faff; border-color:#a5c8f5; }
+.study-home .home-scene-choice[aria-pressed=true] { background:#edf5ff; border-color:#6da9f5; box-shadow:inset 0 0 0 1px #6da9f5; color:#226bcb; }
+.study-home .home-scene-all { min-height:36px; flex-direction:row; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; }
+.study-home .home-variation-start { padding:0 24px 18px; }
+.study-home .home-variation-start .home-start { width:100%; min-height:46px; font-size:15px; }
+@media(max-width:600px) {
+  .study-home .home-variation-scenes { padding:0 16px 16px; }
+  .study-home .home-scene-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .study-home .home-scene-choice { min-height:62px; padding:9px 11px; }
+  .study-home .home-scene-all { min-height:34px; padding:5px 9px; }
+  .study-home .home-variation-start { padding:0 16px 16px; }
+  .study-home .home-variation-start .home-start { font-size:14px; }
+}
 .study-home .home-random-lesson { gap: 12px; padding: 12px 18px; border: 1px solid #cddcf0; color: #3368aa; background: #fff; font-size: 13px; }
 .study-home .home-conversation-filters { margin: 0 24px 18px; border: 1px solid #dfe7f2; border-radius: 11px; background: #fbfcff; }
 .study-home .home-conversation-filters > summary { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 11px 15px; color: #64748b; font-size: 12px; font-weight: 600; cursor: pointer; list-style: none; }

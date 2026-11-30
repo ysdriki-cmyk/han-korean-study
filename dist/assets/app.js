@@ -17,7 +17,7 @@ import { icon } from './icons.js?v=3';
 import { createKoreanSpeaker } from './speech.js?v=2';
 import { speechButton } from './speech-view.js';
 import { readingAssessment, speakReadingQuestion } from './reading.js?v=3';
-import { buildStudySets, cardsForStudySet, setProgress, projectSentenceSets } from './study-sets.js?v=8';
+import { buildStudySets, cardsForStudySet, setProgress, projectSentenceSets } from './study-sets.js?v=9';
 import { sentenceCollectionCards } from './sentence-collections.js?v=3';
 import { enrichConversationCards, buildConversationLessons } from './conversations.js?v=3';
 import { conversationFilterOptions, normalizeConversationFilters, conversationLessonSearchText, filterConversationLessons, unpracticedConversationLessons, randomConversationLesson } from './conversation-filters.js?v=2';
@@ -26,7 +26,8 @@ import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=2
 import { randomVariationLesson, unpracticedVariationLessons } from './variation-practice.js?v=2';
 import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=2';
 import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=1';
-import { renderStudyHome } from './study-home.js?v=11';
+import { renderStudyHome } from './study-home.js?v=12';
+import { matchesVariationScene, variationLessonSearchText } from './variation-scenes.js';
 import { parseCategorySheet } from './category-sheet.js?v=2';
 import { parseWordKanjiReferences, findWordKanjiReferences } from './word-kanji.js';
 import { applyBulkRating, undoBulkRating } from './bulk-rating.js';
@@ -191,7 +192,7 @@ function inVariation() { return activeDeck === 'sentence' && sentenceCollection 
 function inOrderedLesson() { return inConversation() || inVariation(); }
 function allVariationLessons() { return buildVariationLessons(deckData.get('sentence')?.cards || []); }
 function variationSearchText(lesson) {
-  return [lesson.label, lesson.category, ...lesson.cards.flatMap(card => [card.han, card.kanji, card.variation?.type, card.variation?.instruction, card.variation?.usageNote])].filter(Boolean).join(' ');
+  return variationLessonSearchText(lesson);
 }
 function matchingVariationLessons() {
   const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('ja-JP');
@@ -199,7 +200,7 @@ function matchingVariationLessons() {
   const sets = new Map(availableStudySets().map(set => [set.id, set]));
   return allVariationLessons().filter(lesson => {
     const set = sets.get(lesson.id);
-    return set && (homeGroup === 'all' || set.group === homeGroup)
+    return set && matchesVariationScene(set,homeGroup)
       && (!query || normalize(`${set.label} ${set.group} ${variationSearchText(lesson)}`).includes(query));
   });
 }
@@ -966,7 +967,7 @@ function bind() {
     }
     if (target.hasAttribute('data-start-set') && loaded) { chooseStudySet(target.dataset.startSet); return; }
     if (target.hasAttribute('data-list-set') && loaded) { chooseStudySet(target.dataset.listSet, { list: true }); return; }
-    if (target.hasAttribute('data-set-group')) { homeGroup = target.dataset.setGroup; renderHome(); return; }
+    if (target.hasAttribute('data-set-group')) { homeGroup = target.dataset.setGroup; renderHome(); $$('[data-set-group]').find(button=>button.dataset.setGroup===homeGroup)?.focus({preventScroll:true}); return; }
     if (target.hasAttribute('data-resume-study')) { setView('study'); speakQuestion(); return; }
     if (target.dataset.speak) { speaker.toggle(target.dataset.speak); return; }
     if (target.dataset.bulkRating && bulkRatingDraft) {
