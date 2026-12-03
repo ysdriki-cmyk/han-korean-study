@@ -3,7 +3,7 @@ import { categoryLabels } from './sheet-fields.js';
 import { ratingFor } from './assessment.js';
 import { practiceCount } from './practice.js';
 import { sentenceCollectionCards } from './sentence-collections.js?v=3';
-import { buildConversationLessons, conversationLessonCards } from './conversations.js?v=3';
+import { buildConversationLessons, conversationLessonCards } from './conversations.js?v=4';
 import { buildVariationLessons, variationLessonCards } from './variations.js?v=2';
 import { variationScenesForLesson } from './variation-scenes.js';
 

@@ -17,6 +17,9 @@ export function normalizeConversationMetadata(value = {}) {
   for (const field of stringFields) if (clean(value?.[field])) result[field] = clean(value[field]);
   const turn = numericTurn(value?.turn);
   if (turn !== null) result.turn = turn;
+  if (['返答パターン', 'response-patterns'].includes(clean(value?.format).normalize('NFKC').toLowerCase())) {
+    result.format = 'response-patterns';
+  }
   return result;
 }
 

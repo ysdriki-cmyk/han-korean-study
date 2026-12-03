@@ -1,4 +1,4 @@
-import { sentenceWordEntries, renderSentenceWordSheet } from './sentence-view.js?v=14';
+import { sentenceWordEntries, renderSentenceWordSheet } from './sentence-view.js?v=15';
 import { RATINGS, UNSEEN } from './assessment.js?v=3';
 
 /** Native modal focus trapping, scoped rating edits and example paging. */

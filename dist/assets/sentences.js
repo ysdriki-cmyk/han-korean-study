@@ -1,14 +1,14 @@
 import { normalizeVocabulary, acceptedVocabularyAnswers } from './vocabulary.js';
 import { parseCSV } from './core.js';
 import { categoryLabels, sheetHeader } from './sheet-fields.js';
-import { normalizeConversationMetadata } from './conversations.js?v=3';
+import { normalizeConversationMetadata } from './conversations.js?v=4';
 import { normalizeVariationMetadata } from './variations.js?v=2';
 
 const clean = value => String(value ?? '').normalize('NFC').trim();
 const contentHeaders = new Set([
   'id_sentence','例文_韓国語','例文_日本語','ジャンル','カテゴリ','セットID','セット名','順番',
   '変形タイプ','練習指示','変化ポイント','別解_韓国語','話し方','距離感・対象','使い方メモ','備考','訳2',
-  'シチュエーション','会話カテゴリ','カテゴリ番号','ターン','話者','会話の役割','学習優先度','単語由来タグ',
+  'シチュエーション','会話カテゴリ','カテゴリ番号','ターン','話者','会話の役割','学習優先度','単語由来タグ','会話形式',
 ].map(value => sheetHeader(value).normalize('NFKC')));
 const isContentHeader = header => contentHeaders.has(header) || /^(?:使用韓国語|使用単語ID|文中表記|文中訳)_(?:main|[1-9][0-9]*)$/u.test(header);
 const normalizeAnswer = value => clean(value).normalize('NFKC').toLowerCase().replace(/\s+/gu, '').replace(/[。.!！?？]+$/u, '');
@@ -116,7 +116,7 @@ export function normalizeSentences(text, {collection} = {}) {
     let tags=value('ジャンル') || value('カテゴリ');
     const conversation=normalizeConversationMetadata({lessonId:value('セットID'),situation:value('シチュエーション'),
       category:value('会話カテゴリ') || value('カテゴリ'),categoryNo:value('カテゴリ番号'),turn:value('ターン'),speaker:value('話者'),
-      role:value('会話の役割'),speechStyle:value('話し方'),audience:value('距離感・対象'),priority:value('学習優先度'),usageNote:value('使い方メモ'),wordTags:value('単語由来タグ')});
+      role:value('会話の役割'),speechStyle:value('話し方'),audience:value('距離感・対象'),priority:value('学習優先度'),usageNote:value('使い方メモ'),wordTags:value('単語由来タグ'),format:value('会話形式')});
     const labels=categoryLabels(tags).map(tag=>tag.normalize('NFKC').toLowerCase());
     if (dedicatedVariation) {
       if (labels.includes('conversation') || labels.includes('subtitle') || (value('ターン') && value('話者'))) {

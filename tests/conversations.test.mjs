@@ -85,6 +85,19 @@ test('one selected lesson keeps every ordered turn, with natural lesson order an
   assert.deepEqual(conversationLessonCards(rows, 'unknown'), []);
 });
 
+test('an explicit response format survives CSV parsing, enrichment and repeated B speakers', () => {
+  for (const format of ['返答パターン','response-patterns']) {
+    const csv=`id_sentence,例文_韓国語,例文_日本語,ジャンル,セットID,ターン,話者,会話形式\nq,한국에 와 본 적이 있어요?,韓国に来たことはありますか？,#conversation,replies,1,A,${format}\na1,아직 없어요.,まだありません。,#conversation,replies,2,B,${format}\na2,처음 가요.,初めて行きます。,#conversation,replies,3,B,${format}`;
+    const cards=enrichConversationCards(parseDeck('sentence',csv).cards);
+    const lesson=buildConversationLessons(cards)[0];
+    assert.equal(lesson.format,'response-patterns');
+    assert.deepEqual(lesson.cards.map(card=>card.conversation.speaker),['A','B','B']);
+    assert.deepEqual(conversationLessonCards([...cards].reverse(),lesson.id).map(card=>card.id),['sentence:q','sentence:a1','sentence:a2']);
+  }
+  const ordinary=parseDeck('sentence','id_sentence,例文_韓国語,例文_日本語,ジャンル,セットID,ターン,話者,会話形式\none,안녕,こんにちは,#conversation,ordinary,1,A,会話').cards;
+  assert.equal(buildConversationLessons(ordinary)[0].format,undefined);
+});
+
 test('missing metadata becomes separate stable singletons; malformed or duplicate turns keep all records', () => {
   const rows = [card('unassigned2'), card('unassigned1'), card('last', { lessonId: 'lesson', turn: 'invalid' }),
     card('tie2', { lessonId: 'lesson', turn: 2 }), card('tie1', { lessonId: 'lesson', turn: 2 }), card('first', { lessonId: 'lesson', turn: 1 })];

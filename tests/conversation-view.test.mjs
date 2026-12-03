@@ -27,3 +27,24 @@ test('conversation labels and optional notes are escaped and omit empty content'
   assert.ok(html.includes('&lt;script&gt;bad&lt;/script&gt;'));
   assert.ok(!html.includes('<script>'));
 });
+
+test('independent reply patterns always show their original question without leaking another answer', () => {
+  const replies = { format: 'response-patterns', cards: [
+    {han:'한국에 와 본 적이 있어요?',kanji:'韓国に来たことはありますか？',conversation:{format:'response-patterns',speaker:'A',turn:1}},
+    {han:'아니요, 아직 없어요.',kanji:'いいえ、まだありません。',conversation:{format:'response-patterns',speaker:'B',turn:2}},
+    {han:'이번에 처음 가요.',kanji:'今回初めて行きます。',conversation:{format:'response-patterns',speaker:'B',turn:3}},
+  ]};
+  assert.equal(renderConversationPrompt(replies,0),'');
+  assert.ok(renderConversationSpeaker(replies.cards[0]).includes('質問'));
+  assert.ok(renderConversationSpeaker(replies.cards[2]).includes('返答パターン 2'));
+  for (const position of [1,2]) {
+    const html=renderConversationPrompt(replies,position);
+    assert.ok(html.includes('元の質問'));
+    assert.ok(html.includes(replies.cards[0].han));
+    assert.ok(html.includes(replies.cards[0].kanji));
+    assert.ok(!html.includes(replies.cards[1].han));
+    assert.ok(!html.includes(replies.cards[2].han));
+  }
+  assert.ok(renderConversationPrompt({cards:replies.cards},2).includes('元の質問'));
+  assert.equal(renderConversationPrompt(replies,3),'');
+});
