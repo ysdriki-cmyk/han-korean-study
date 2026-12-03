@@ -1,4 +1,12 @@
 .selection-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.library-back { display:inline-flex; align-items:center; min-height:40px; margin:0 0 12px; padding:6px 0; color:#4876ad; font:inherit; font-size:13px; }
+.library-back:hover { color:#2269cc; }
+.library-scope-summary { margin:-12px 0 20px; color:#7c899c; font-size:13px; }
+#library-view > .table-wrap > table > tbody > .library-lesson-heading > th { padding:12px 18px; border-top:1px solid #d6e2f0; background:#edf3fb; color:#395979; }
+.library-lesson-heading > th > div { display:flex; align-items:center; gap:12px; }
+.library-lesson-heading strong { font-size:14px; font-weight:650; white-space:normal; }
+.library-lesson-heading span { font-size:11px; font-weight:400; white-space:nowrap; color:#7c8fa6; }
+.library-lesson-heading button { margin-left:auto; min-height:34px; padding:6px 9px; border:1px solid #cbdcf1; border-radius:7px; background:#fff; color:#316fb9; font:inherit; font-size:11px; white-space:nowrap; }
 .selection-actions .button { min-height: 40px; font-size: 13px; padding: 9px 13px; }
 .selection-actions .selection-clear { min-height: 40px; padding: 8px; color: #778397; font-size: 12px; }
 .selection-undo { margin-left: 8px; padding: 5px 8px; color: #2269cc; font-size: 12px; }

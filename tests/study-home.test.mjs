@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderStudyHome } from '../dist/assets/study-home.js';
+import { renderSentenceNavigation } from '../dist/assets/sentence-navigation.js';
 
 const courses = [{ id: 'sentence', label: 'sentence', count: 773 }];
 const conversationProgress = { total: 1106, lessonCount: 158, counts: { good: 7 } };
@@ -10,13 +11,14 @@ const lessons = [
 ];
 const render = fields => renderStudyHome({ courses, activeDeck: 'sentence', conversationProgress, ...fields });
 
-test('sentence home exposes isolated extra and conversation entries without adding a course', () => {
+test('sentence collections move to the header without adding a course or duplicate home cards', () => {
   const html = render({ extraProgress: { total: 1378 } });
   assert.equal((html.match(/data-home-deck=/gu) || []).length, 1);
-  assert.ok(html.includes('data-sentence-collection="extra"'));
-  assert.ok(html.includes('data-sentence-collection="conversation"'));
-  assert.ok(html.includes('158レッスン、1,106発話'));
-  assert.ok(html.includes('conversationの評価：◎ 完璧 0発話、○ できた 7発話'));
+  assert.ok(!html.includes('data-sentence-collection="extra"'));
+  assert.ok(!html.includes('data-sentence-collection="conversation"'));
+  const nav=renderSentenceNavigation({available:true,extra:1378,conversation:158,variation:67});
+  assert.ok(nav.includes('conversation 会話レッスン、158レッスン'));
+  assert.ok(nav.includes('extra 追加の例文、1,378枚'));
 });
 
 test('conversation has lesson actions, speech counts and independent navigation', () => {
@@ -44,7 +46,7 @@ test('conversation lesson filters match categories and situations without leakin
 
 test('empty conversation entry and lesson launch are disabled', () => {
   const progress = { total: 0, lessonCount: 0 };
-  assert.ok(render({ conversationProgress: progress }).includes('data-sentence-collection="conversation" disabled'));
+  assert.ok(renderSentenceNavigation({available:true,conversation:0}).includes('会話レッスン、0レッスン" title="会話レッスン" disabled'));
   assert.ok(render({ sentenceCollection: 'conversation', conversationProgress: progress }).includes('data-start-practice disabled'));
 });
 
@@ -81,6 +83,8 @@ test('conversation exposes collapsed metadata selectors and one lesson-level sta
   assert.ok(html.indexOf('conversation-genres-heading') < html.indexOf('class="home-set-list"'));
   assert.ok(html.indexOf('id="conversation-filters"') > html.indexOf('</ul>'));
   assert.ok(html.includes('aria-label="会話のジャンル"'));
+  assert.ok(html.includes('data-list-group="初対面・挨拶"'));
+  assert.ok(html.includes('初対面・挨拶の例文をまとめて一覧'));
   assert.ok(!html.includes('aria-label="レッスンの種類"'));
 });
 

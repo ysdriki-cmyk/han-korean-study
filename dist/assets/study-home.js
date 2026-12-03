@@ -93,12 +93,12 @@ function setRow(set, canCreate) {
 }
 
 function variationSceneControls(options,total,selected) {
-  const button=(id,label,count,all=false)=>`<button type="button" class="home-scene-choice${all?' home-scene-all':''}" data-set-group="${esc(id)}" aria-pressed="${selected===id}" aria-label="${esc(label)}、${number(count)}セット"><strong>${esc(label)}</strong><span>${number(count)}セット</span></button>`;
+  const button=(id,label,count,all=false)=>`<div class="home-scene-option${all?' home-scene-option-all':''}${selected===id?' is-selected':''}"><button type="button" class="home-scene-choice${all?' home-scene-all':''}" data-set-group="${esc(id)}" aria-pressed="${selected===id}" aria-label="${esc(label)}、${number(count)}セット"><strong>${esc(label)}</strong><span>${number(count)}セット</span></button><button type="button" class="home-scene-list" data-list-group="${esc(id)}" aria-label="${esc(label)}の例文をまとめて一覧"${count?'':' disabled'}>一覧</button></div>`;
   return `<section class="home-variation-scenes" aria-labelledby="variation-scenes-heading"><div class="home-scene-heading"><h3 id="variation-scenes-heading">シーンで選ぶ</h3>${button('all','すべて',total,true)}</div><div class="home-scene-grid" role="group" aria-label="練習するシーン">${options.map(option=>button(option.id,option.label,option.count)).join('')}</div></section>`;
 }
 
 function conversationGenreControls(options,total,selected) {
-  const button = (id,label,total,all=false) => `<button type="button" class="home-scene-choice${all?' home-scene-all':''}" data-set-group="${esc(id)}" aria-pressed="${selected===id}" aria-label="${esc(label)}、${number(total)}レッスン"><strong>${esc(label)}</strong><span>${number(total)}レッスン</span></button>`;
+  const button = (id,label,total,all=false) => `<div class="home-scene-option${all?' home-scene-option-all':''}${selected===id?' is-selected':''}"><button type="button" class="home-scene-choice${all?' home-scene-all':''}" data-set-group="${esc(id)}" aria-pressed="${selected===id}" aria-label="${esc(label)}、${number(total)}レッスン"><strong>${esc(label)}</strong><span>${number(total)}レッスン</span></button><button type="button" class="home-scene-list" data-list-group="${esc(id)}" aria-label="${esc(label)}の例文をまとめて一覧"${total?'':' disabled'}>一覧</button></div>`;
   return `<section class="home-variation-scenes home-conversation-genres" aria-labelledby="conversation-genres-heading"><div class="home-scene-heading"><h3 id="conversation-genres-heading">ジャンルで選ぶ</h3>${button('all','すべて',total,true)}</div><div class="home-scene-grid" role="group" aria-label="会話のジャンル">${options.map(option=>button(option.id,option.label,option.count)).join('')}</div></section>`;
 }
 
@@ -123,11 +123,8 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
   const genres=conversation?conversationGenreOptions(sets):[];
   const selectedScene=scenes.find(scene=>scene.id===group);
   const additional=progressFor(extraProgress);
-  const dialogue=progressFor(conversationProgress);
-  const variations=progressFor(variationProgress);
-  const collectionEntry=activeDeck!=='sentence' ? '' : extra || conversation || variation
-    ? `<div class="home-collection-nav"><button type="button" data-sentence-collection="core">← いつものsentenceへ</button><strong>${conversation?'conversation':variation?'variation':'extra'}<span>${conversation?'会話レッスン':variation?'一つの文を変形する':'追加の例文'}</span></strong></div>`
-    : `<div class="home-collections"><button type="button" class="home-extra-card" data-sentence-collection="extra"${!additional.total?' disabled':''} aria-label="extra 追加の例文、${number(additional.total)}枚"><span class="home-extra-title"><strong>extra</strong><span>追加の例文</span></span><span class="home-extra-count">${number(additional.total)}枚 <span aria-hidden="true">→</span></span>${distribution(additional,'extra',true)}</button><button type="button" class="home-extra-card home-conversation-card" data-sentence-collection="conversation"${!dialogue.total?' disabled':''} aria-label="conversation 会話レッスン、${number(conversationProgress.lessonCount)}レッスン、${number(dialogue.total)}発話"><span class="home-extra-title"><strong>conversation</strong><span>会話レッスン</span></span><span class="home-extra-count">${number(conversationProgress.lessonCount)}レッスン <span aria-hidden="true">→</span></span>${distribution(dialogue,'conversation',true,'発話')}</button><button type="button" class="home-extra-card home-variation-card" data-sentence-collection="variation"${!variations.total?' disabled':''} aria-label="variation 一つの文を変形する、${number(variationProgress.lessonCount)}セット、${number(variations.total)}文"><span class="home-extra-title"><strong>variation</strong><span>一つの文を変形する</span></span><span class="home-extra-count">${number(variationProgress.lessonCount)}セット <span aria-hidden="true">→</span></span>${distribution(variations,'variation',true,'文')}</button></div>`;
+  const collectionEntry=activeDeck==='sentence' && (extra || conversation || variation)
+    ? `<div class="home-collection-nav"><button type="button" data-sentence-collection="core">← いつものsentenceへ</button><strong>${conversation?'conversation':variation?'variation':'extra'}<span>${conversation?'会話レッスン':variation?'一つの文を変形する':'追加の例文'}</span></strong></div>` : '';
   const collectionTitle=conversation?'conversation':variation?'variation':extra?'extra':selectedCourse?.label ?? (activeDeck === 'vocabulary' ? '単語' : '한漢');
   const itemLabel=conversation?'レッスン':'セット';
   const canStart=available && (!extra || additional.total) && (!(conversation || variation) || filteredSets.some(set => progressFor(set).total && set.unpracticed !== false));
@@ -141,7 +138,7 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
     ${collectionEntry}
     ${variation ? '<p class="home-variation-note">未演習のセットをランダムに選び、原型から派生の順に練習します。</p>' : ''}
     <section class="home-sets" aria-labelledby="home-sets-title">
-      <div class="home-sets-heading"><h2 id="home-sets-title">${esc(collectionTitle)}<span>の${itemLabel}</span></h2><div class="home-mode-switch" role="group" aria-label="演習モード">${modes.map(item => `<button type="button" data-home-mode="${item.id}" aria-pressed="${selectedMode === item.id}" title="${esc(item.direction)}"><strong lang="ko">${item.label}</strong><span>${esc(item.direction)}</span></button>`).join('')}</div></div>
+      <div class="home-sets-heading"><h2 id="home-sets-title" tabindex="-1">${esc(collectionTitle)}<span>の${itemLabel}</span></h2><div class="home-mode-switch" role="group" aria-label="演習モード">${modes.map(item => `<button type="button" data-home-mode="${item.id}" aria-pressed="${selectedMode === item.id}" title="${esc(item.direction)}"><strong lang="ko">${item.label}</strong><span>${esc(item.direction)}</span></button>`).join('')}</div></div>
       ${scenes.length?variationSceneControls(scenes,sets.length,group):''}
       ${genres.length?conversationGenreControls(genres,sets.length,group):''}
       ${variation?`<div class="home-variation-start">${startButton}</div>`:''}

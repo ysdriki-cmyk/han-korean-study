@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderStudyHome } from '../dist/assets/study-home.js';
 import { setProgress } from '../dist/assets/study-sets.js';
+import { renderSentenceNavigation } from '../dist/assets/sentence-navigation.js';
 
 const courses = [{ id: 'sentence', label: 'sentence', count: 772 }];
 const families = [
@@ -11,12 +12,9 @@ const families = [
 const render = fields => renderStudyHome({ courses, activeDeck: 'sentence', variationProgress: { total: 11, lessonCount: 2, counts: { good: 6 } }, ...fields });
 
 test('sentence home places variation after conversation and keeps its family and sentence counts accessible', () => {
-  const html = render({ extraProgress: { total: 10 }, conversationProgress: { total: 7, lessonCount: 1 } });
+  const html=renderSentenceNavigation({available:true,extra:10,conversation:1,variation:2});
   assert.ok(html.indexOf('data-sentence-collection="variation"') > html.indexOf('data-sentence-collection="conversation"'));
-  assert.ok(html.includes('class="home-extra-card home-variation-card"'));
-  assert.ok(html.includes('variation 一つの文を変形する、2セット、11文'));
-  assert.ok(html.includes('variationの評価：◎ 完璧 0文、○ できた 6文'));
-  assert.equal((html.match(/data-home-deck=/gu) || []).length, 1);
+  assert.ok(html.includes('variation 一つの文を変形する、2セット'));
   assert.ok(!html.includes('data-sentence-collection="variation" disabled'));
 });
 
@@ -41,8 +39,8 @@ test('practiced variation remains available individually while the random start 
 });
 
 test('empty variation is disabled and search only starts visible nonempty families', () => {
-  const empty = render({ variationProgress: { total: 0, lessonCount: 0 } });
-  assert.ok(empty.includes('data-sentence-collection="variation" disabled'));
+  const empty=renderSentenceNavigation({available:true,variation:0});
+  assert.ok(empty.includes('一つの文を変形する、0セット" title="一つの文を変形する" disabled'));
   const noData = render({ sentenceCollection: 'variation', sets: [] });
   assert.ok(noData.includes('data-start-practice disabled'));
   const noResults = render({ sentenceCollection: 'variation', sets: families, query: '該当しない' });

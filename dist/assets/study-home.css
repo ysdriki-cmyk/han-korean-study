@@ -211,6 +211,13 @@ body[data-view=home] .workspace-controls { display: none; }
 .study-home .home-scene-choice>span { font-size:12px; line-height:1.4; color:#8190a5; }
 .study-home .home-scene-choice:hover { background:#f7faff; border-color:#a5c8f5; }
 .study-home .home-scene-choice[aria-pressed=true] { background:#edf5ff; border-color:#6da9f5; box-shadow:inset 0 0 0 1px #6da9f5; color:#226bcb; }
+.study-home .home-scene-option { display:flex; min-width:0; }
+.study-home .home-scene-option .home-scene-choice { flex:1; min-width:0; border-radius:10px 0 0 10px; }
+.study-home .home-scene-list { flex-shrink:0; min-width:46px; padding:8px; border:1px solid #dce5f0; border-left:0; border-radius:0 10px 10px 0; color:#5c7ca6; background:#f8faff; font:inherit; font-size:12px; }
+.study-home .home-scene-list:hover { color:#226bcb; background:#edf5ff; }
+.study-home .home-scene-list:disabled { opacity:.5; cursor:default; }
+.study-home .home-scene-option.is-selected .home-scene-list { border-color:#6da9f5; }
+.study-home .home-scene-option-all { flex-shrink:0; }
 .study-home .home-scene-all { min-height:36px; flex-direction:row; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; }
 .study-home .home-variation-start { padding:0 24px 18px; }
 .study-home .home-variation-start .home-start { width:100%; min-height:46px; font-size:15px; }

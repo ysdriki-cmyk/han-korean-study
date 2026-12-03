@@ -74,6 +74,8 @@ test('home scene selection scopes the list and single nearby start button, inclu
   assert.ok(html.includes('data-start-set="variation:travel"'));
   assert.ok(!html.includes('data-start-set="variation:friends"'));
   assert.ok(html.includes('2 セット'));
+  assert.ok(html.includes('data-list-group="scene:travel"'));
+  assert.ok(html.includes('旅行・移動の例文をまとめて一覧'));
   const empty=render({group:'scene:work'});
   assert.ok(empty.includes('data-start-practice disabled'));
   assert.ok(empty.includes('0 セット'));

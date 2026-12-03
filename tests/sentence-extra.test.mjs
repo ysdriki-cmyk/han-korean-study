@@ -39,16 +39,15 @@ test('extra explicitly selects only subtitle cards and shares their stable learn
   assert.deepEqual(cardsForStudySet(cards,{...extra[0],collection:'invalid'}),[]);
 });
 
-test('home exposes an extra box within sentence and a clear way back without a fourth course',()=>{
+test('extra keeps a clear way back while collection entries live in the header',()=>{
   const courses=[{id:'sentence',label:'sentence',count:772}];
   const core=renderStudyHome({courses,activeDeck:'sentence',extraProgress:{total:700}});
-  assert.ok(core.includes('data-sentence-collection="extra"'));
-  assert.ok(core.includes('extra 追加の例文、700枚'));
+  assert.ok(!core.includes('data-sentence-collection="extra"'));
   assert.equal((core.match(/data-home-deck=/gu)||[]).length,1);
   const extra=renderStudyHome({courses,activeDeck:'sentence',sentenceCollection:'extra',extraProgress:{total:700}});
   assert.ok(extra.includes('data-sentence-collection="core"'));
   assert.ok(extra.includes('extraの演習を開始する'));
   assert.ok(extra.includes('extra<span>のセット'));
-  const empty=renderStudyHome({courses,activeDeck:'sentence',extraProgress:{total:0}});
-  assert.ok(empty.includes('data-sentence-collection="extra" disabled'));
+  const empty=renderStudyHome({courses,activeDeck:'sentence',sentenceCollection:'extra',extraProgress:{total:0}});
+  assert.ok(empty.includes('data-start-practice disabled'));
 });

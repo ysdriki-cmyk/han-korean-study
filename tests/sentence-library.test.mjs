@@ -13,6 +13,10 @@ import { ratingFor, recordAssessment } from '../dist/assets/assessment.js';
 import { getRecord } from '../dist/assets/learning.js';
 import { applyBulkRating } from '../dist/assets/bulk-rating.js';
 import { practiceSettings, makePracticeSession } from '../dist/assets/practice.js';
+import { buildLessonLibrary, renderLibraryLessonHeading } from '../dist/assets/lesson-library.js';
+import { buildConversationLessons } from '../dist/assets/conversations.js';
+import { buildStudySets } from '../dist/assets/study-sets.js';
+import { variationSceneOptions } from '../dist/assets/variation-scenes.js';
 
 const words=parseDeck('vocabulary','id,韓国語,英語,日本語,例文_韓国語,例文_日本語\n1,쓰다,write,書く,메모를 써요.,メモを書きます。\n2,쓰다,bitter,苦い,,').cards;
 const sentence=(id,han,kanji,wordId='1')=>({id:`sentence:${id}`,sourceId:id,deckId:'sentence',han,kanji,
@@ -55,7 +59,7 @@ function application(t,{saveSucceeds=true,pageSize=2}={}) {
   const matches=(element,selector)=>[...selector.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/gu)].every(([,name,value])=>
     element.hasAttribute(name) && (value===undefined || element.getAttribute(name)===value));
   function element() {
-    return {innerHTML:'',textContent:'',value:'',checked:false,open:false,classList:classList(),addEventListener(){},
+    return {innerHTML:'',textContent:'',value:'',checked:false,open:false,classList:classList(),addEventListener(){},focus(){},
       querySelectorAll(selector){return controls(this.innerHTML).filter(control=>matches(control,selector));},
       querySelector(selector){return this.querySelectorAll(selector)[0]??null;}};
   }
@@ -89,14 +93,15 @@ function application(t,{saveSucceeds=true,pageSize=2}={}) {
   const records={[words[0].id]:initial,[words[1].id]:{custom:'other sense'},[later.id]:{assessments:{read:{rating:'good',attempts:4,history:[{correct:true}],dueAt:'2026-12-15T00:00:00Z'}}}};
   const before=JSON.stringify(records);
   context=vm.createContext({$, $$:()=>[],document,DECKS,getDeck,answerFields,createSentenceWordSheet,renderSentenceWords,renderSentenceTranslation2,
-    renderVariationAnswer,renderConversationNotes,buildVariationLessons,speechButton,applyBulkRating,practiceSettings,makePracticeSession,esc,badge:rating=>`<span>${rating}</span>`,
+    renderVariationAnswer,renderConversationNotes,buildVariationLessons,buildConversationLessons,buildLessonLibrary,renderLibraryLessonHeading,variationSceneOptions,speechButton,applyBulkRating,practiceSettings,makePracticeSession,esc,badge:rating=>`<span>${rating}</span>`,
     activeDeck:'sentence',sentenceCollection:'core',cards:[...sourceCards],deckData:new Map([['sentence',{cards:sourceCards}],['vocabulary',{cards:words}]]),
     records,settings:{mode:'read',libraryDirection:'ko-han',sessionType:'practice',limit:'all',shuffle:false},preferences:{courses:{vocabulary:{mode:'read'}}},
     expandedLibrarySentenceId:'',libraryWordMode:null,sentenceWordMode:null,view:'library',page:0,pageSize,rankFilter:'all',pageCards:[],
-    selected:new Set(),revealedRows:new Set(),lastBulkRatingEdit:null,loaded:true,
+    selected:new Set(),revealedRows:new Set(),lastBulkRatingEdit:null,loaded:true,libraryScope:null,homeScrollPosition:0,
     session:[sentence('stale','가요.','行きます。')],sessionLesson:{baseCard:{han:'WRONG SESSION BASE'}},position:0,revealed:true,
     composing:false,compositionEndedAt:0,sessionCards:[],initialCount:0,sessionScope:'all',hintSeeds:new Map(),writeResult:null,submitted:'',
-    answers:new Map(),cardViews:new Map(),advancedPositions:new Set(),homeQuery:'',homeGroup:'all',
+    answers:new Map(),cardViews:new Map(),advancedPositions:new Set(),homeQuery:'',homeGroup:'all',conversationFilters:{},homeSearchTimer:null,clearTimeout(){},toast(){},
+    window:{scrollY:0,scrollTo(_x,y){this.scrollY=y;}},
     RECORD_KEY:'learning-test',speaker:{stop(){},toggle:text=>sounds.push(text)},
     safeWrite:(key,value)=>{if(!saveSucceeds)return false;writes.push({key,value:structuredClone(value)});return true;},
     savePreferences(){},syncSettingsForm(){},updateCourseChrome(){},renderOverview(){},renderCard(){},renderHome(){},speakQuestion(){},
@@ -107,14 +112,15 @@ function application(t,{saveSucceeds=true,pageSize=2}={}) {
   context.studyCards=()=>context.cards;
   context.pool=()=>context.cards;
   context.activeStudySet=()=>({kind:'all'});
-  const names=['inConversation','inVariation','inOrderedLesson','allVariationLessons','librarySentenceCard','sentenceWordContext','sentenceWordRoot',
+  context.availableStudySets=()=>buildStudySets('sentence',context.deckData.get('sentence').cards,[],{collection:context.sentenceCollection});
+  const names=['inConversation','inVariation','inOrderedLesson','allVariationLessons','allConversationLessons','libraryGroupData','libraryCards','openGroupLibrary','returnToLessonHome','librarySentenceCard','sentenceWordContext','sentenceWordRoot',
     'refreshSentenceWordList','clearLibrarySentence','toggleLibrarySentence','renderLibrarySentenceDetails','renderLibrary','updateSelection',
     'setView','startSession','switchDeck','switchMode','filteredLibrary'];
   const start=appSource.indexOf('const sentenceWordSheet=createSentenceWordSheet('),end=appSource.indexOf('\n});',start);
   assert.ok(start>=0 && end>start);
   vm.runInContext(`${appSource.slice(start,end+4)}\n${names.map(appFunction).join('\n')}
     globalThis.api={sheet:sentenceWordSheet,renderLibrary,toggleLibrarySentence,clearLibrarySentence,librarySentenceCard,sentenceWordContext,sentenceWordRoot,
-      setView,startSession,switchDeck,switchMode,filteredLibrary,click:${appClickHandler()}};`,context);
+      setView,startSession,switchDeck,switchMode,filteredLibrary,openGroupLibrary,returnToLessonHome,libraryCards,click:${appClickHandler()}};`,context);
   for(const [id,event] of [['library-search','oninput'],['library-hide','onchange'],['library-direction','onclick'],['prev-page','onclick']]) {
     const line=appSource.split('\n').find(value=>value.startsWith(`  $('#${id}').${event} =`));
     assert.ok(line,`Missing ${id} handler`);vm.runInContext(line,context);
@@ -291,6 +297,30 @@ test('changing view, learning direction or course closes library context without
   assert.equal(app.context.expandedLibrarySentenceId,'');
   assert.equal(app.api.librarySentenceCard(),null);
   assert.doesNotMatch(app.body.innerHTML,/data-library-sentence=/u);
+  assert.equal(JSON.stringify(app.context.records),app.before);
+  assert.deepEqual(app.writes,[]);
+});
+
+test('a scene library browses multiple lessons and returns to the same home selection and scroll position',t=>{
+  const app=application(t,{pageSize:2});
+  const another={...sentence('other-base','메모를 써요.','メモを書きます。'),tags:'#variation',variation:{groupId:'other',order:1,title:'メモを書く'}};
+  app.context.deckData.set('sentence',{cards:[...sourceCards,another]});
+  app.context.sentenceCollection='variation';app.api.setView('home');
+  app.context.window.scrollY=430;app.api.openGroupLibrary('all');
+  assert.equal(app.context.view,'library');
+  assert.deepEqual(Array.from(app.api.libraryCards(),card=>card.id),['sentence:other-base','sentence:base','sentence:later']);
+  assert.equal((app.body.innerHTML.match(/class="library-lesson-heading"/g)||[]).length,2);
+  assert.match(app.body.innerHTML,/メモを書く/u);
+  app.context.page=1;app.api.renderLibrary();
+  assert.match(app.body.innerHTML,/書く文/u,'a page starting inside a lesson repeats its heading');
+  assert.match(app.body.innerHTML,/편지를 써요/u);
+  app.api.toggleLibrarySentence(later.id);
+  assert.match(app.body.innerHTML,/써요\./u,'the later sentence still resolves its own base');
+  app.api.returnToLessonHome();
+  assert.equal(app.context.libraryScope,null);
+  assert.equal(app.context.view,'home');
+  assert.equal(app.context.homeGroup,'all');
+  assert.equal(app.context.window.scrollY,430);
   assert.equal(JSON.stringify(app.context.records),app.before);
   assert.deepEqual(app.writes,[]);
 });

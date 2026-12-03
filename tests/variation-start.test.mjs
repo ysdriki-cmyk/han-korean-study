@@ -9,6 +9,7 @@ import { ratingFor, recordAssessment } from '../dist/assets/assessment.js';
 import { getRecord } from '../dist/assets/learning.js';
 import { matchesVariationScene, variationLessonSearchText } from '../dist/assets/variation-scenes.js';
 import { applyBulkRating } from '../dist/assets/bulk-rating.js';
+import { filterVariationLessons } from '../dist/assets/lesson-library.js';
 
 const card=(group,order,category)=>({
   id:`sentence:${group}-${order}`,sourceId:`${group}-${order}`,deckId:'sentence',tags:'#variation',
@@ -87,7 +88,7 @@ function application({query='',group='all',sample=.999,availableIds=null,recordS
   const records=structuredClone(recordState);
   const before=JSON.stringify(records);
   const context=vm.createContext({
-    activeDeck:'sentence',sentenceCollection:'variation',homeQuery:query,homeGroup:group,
+    activeDeck:'sentence',sentenceCollection:'variation',homeQuery:query,homeGroup:group,libraryScope:null,
     cards,deckData:new Map([['sentence',{cards}]]),records,
     settings:{mode:'read',sessionType:'review',scope:'essential',shuffle:true,limit:'1',ratings:['unseen']},
     selectedSetIds:{sentence:''},lastVariationLessonId:'',lastConversationLessonId:'',view:'home',
@@ -96,7 +97,7 @@ function application({query='',group='all',sample=.999,availableIds=null,recordS
     initialCount:0,sessionScope:'all',hintSeeds:new Map(),position:0,revealed:false,writeResult:null,submitted:'',
     answers:new Map(),cardViews:new Map(),advancedPositions:new Set(),
     $:()=>search,
-    buildVariationLessons,cardsForStudySet,unpracticedVariationLessons,matchesVariationScene,variationLessonSearchText,
+    buildVariationLessons,cardsForStudySet,unpracticedVariationLessons,matchesVariationScene,variationLessonSearchText,filterVariationLessons,
     availableStudySets:()=>sets,
     rank:item=>ratingFor(item,records,'read'),
     randomVariationLesson:(candidates,options)=>{

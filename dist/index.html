@@ -13,15 +13,15 @@
   <link rel="stylesheet" href="./assets/review.css?v=7">
   <link rel="stylesheet" href="./assets/topik.css?v=10">
   <link rel="stylesheet" href="./assets/speech.css?v=1">
-  <link rel="stylesheet" href="./assets/navigation.css?v=3">
-  <link rel="stylesheet" href="./assets/study-home.css?v=9">
+  <link rel="stylesheet" href="./assets/navigation.css?v=4">
+  <link rel="stylesheet" href="./assets/study-home.css?v=10">
   <link rel="stylesheet" href="./assets/sentences.css?v=9">
   <link rel="stylesheet" href="./assets/conversation.css?v=2">
   <link rel="stylesheet" href="./assets/variation.css?v=1">
-  <link rel="stylesheet" href="./assets/library.css?v=2">
+  <link rel="stylesheet" href="./assets/library.css?v=3">
   <link rel="stylesheet" href="./assets/learning-backup.css?v=2">
   <script src="./assets/config.js?v=7" defer></script>
-  <script type="module" src="./assets/app.js?v=67"></script>
+  <script type="module" src="./assets/app.js?v=68"></script>
 </head>
 <body data-view="home">
 <a class="skip-link" href="#main">演習へ移動</a>
@@ -29,7 +29,7 @@
   <div class="header-identity">
     <a class="brand" href="#home" aria-label="한と漢 ホーム"><span class="brand-mark">한</span><strong>한と漢</strong></a>
   </div>
-  <button id="open-global-settings" type="button" class="header-settings" aria-label="出題設定" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>出題設定</span></button>
+  <div class="header-actions"><nav id="sentence-navigation" class="header-collections" aria-label="sentenceの教材"></nav><button id="open-global-settings" type="button" class="header-settings" aria-label="出題設定" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>出題設定</span></button></div>
 </header>
 <main id="main" tabindex="-1">
   <div id="notice" class="notice" role="status" hidden></div>
@@ -48,7 +48,9 @@
     <div class="study-set-context"><button type="button" data-view="home">← セット一覧</button><span id="active-set-label"></span></div>
   </section>
   <section id="library-view" class="view" hidden>
+    <button id="library-back" type="button" class="library-back" data-library-back>← セット選択に戻る</button>
     <div class="page-heading"><h1 id="library-title">カード一覧</h1><span><strong id="library-total">—</strong>枚</span></div>
+    <p id="library-scope-summary" class="library-scope-summary" hidden></p>
     <div id="rank-filters" class="status-filters" aria-label="評価で絞り込み"></div>
     <div class="library-toolbar">
       <label class="search-field"><span data-icon="search"></span><input id="library-search" type="search" aria-label="カードを検索" placeholder="検索" autocomplete="off"></label>

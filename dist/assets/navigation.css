@@ -1,10 +1,18 @@
-/* Secondary navigation is available only inside the header settings dialog. */
+/* Sentence collections stay within reach on every screen. */
 .app-header { height: 72px; flex-wrap: nowrap; }
 .header-identity { width: auto; flex: 1; min-width: 0; }
 .header-settings { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin-left: auto; padding: 8px 12px; border: 1px solid #dce4ef; border-radius: 9px; background: white; color: #526075; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .header-settings svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .header-settings:hover { border-color: #a9c9f4; color: #2269cc; background: #f8fbff; }
 .header-settings:disabled { opacity: .5; cursor: wait; }
+.header-actions { display:flex; align-items:center; gap:14px; min-width:0; }
+.header-collections { display:flex; align-items:stretch; gap:6px; }
+.header-collection { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; min-height:44px; padding:5px 11px; border:1px solid #dce4ef; border-radius:8px; color:#5f718a; background:#fff; font:inherit; white-space:nowrap; }
+.header-collection strong { font-size:12px; font-weight:650; }
+.header-collection span { font-size:10px; color:#8190a5; }
+.header-collection:hover { border-color:#a9c9f4; background:#f8fbff; }
+.header-collection[aria-pressed=true] { border-color:#92baf0; color:#2368c7; background:#edf5ff; }
+.header-collection:disabled { opacity:.5; cursor:default; }
 .workspace-controls {
   display: grid;
   gap: 14px;
@@ -37,7 +45,12 @@
 .workspace-controls .nav-item.active { color: #2269cc; background: #e8f2ff; border-color: #cddff8; box-shadow: none; }
 .workspace-controls .nav-count { display: none; }
 @media (max-width: 720px) {
-  .app-header { min-height: 68px; height: auto; padding-top: 12px; padding-bottom: 12px; }
+  .app-header { min-height:68px; height:auto; display:grid; grid-template-columns:minmax(0,1fr) auto; padding-top:12px; padding-bottom:12px; }
+  .header-identity { grid-column:1; grid-row:1; }
+  .header-actions { display:contents; }
+  .header-settings { grid-column:2; grid-row:1; }
+  .header-collections { grid-column:1/-1; grid-row:2; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
+  .header-collection { min-width:0; align-items:center; padding:5px 7px; }
   .header-settings { min-height: 38px; gap: 6px; padding: 7px 10px; font-size: 12px; }
   .workspace-controls { gap: 12px; }
   .workspace-controls .mode-copy strong { font-size: 12px; }

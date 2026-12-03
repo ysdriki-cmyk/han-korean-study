@@ -26,8 +26,10 @@ import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=2
 import { randomVariationLesson, unpracticedVariationLessons } from './variation-practice.js?v=2';
 import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=5';
 import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=1';
-import { renderStudyHome } from './study-home.js?v=13';
-import { matchesVariationScene, variationLessonSearchText } from './variation-scenes.js';
+import { renderStudyHome } from './study-home.js?v=14';
+import { variationSceneOptions, variationLessonSearchText } from './variation-scenes.js';
+import { renderSentenceNavigation } from './sentence-navigation.js';
+import { filterVariationLessons, buildLessonLibrary, renderLibraryLessonHeading } from './lesson-library.js';
 import { parseCategorySheet } from './category-sheet.js?v=2';
 import { parseWordKanjiReferences, findWordKanjiReferences } from './word-kanji.js';
 import { applyBulkRating, undoBulkRating } from './bulk-rating.js';
@@ -68,6 +70,7 @@ let rankFilter = 'all', page = 0, selected = new Set(), revealedRows = new Set()
 let loaded = false, storageAvailable = true, polling = false, composing = false, compositionEndedAt = 0, toastTimer;
 let sentenceWordMode=null;
 let expandedLibrarySentenceId='',libraryWordMode=null;
+let libraryScope=null,homeScrollPosition=0;
 let learningBackupControls=null;
 
 const speaker = createKoreanSpeaker({
@@ -187,6 +190,11 @@ function activeStudySet() {
     || (activeDeck === 'sentence' ? projectSentenceSets(availableStudySets('vocabulary')).map(set=>({...set,collection:sentenceCollection})).find(set=>set.id===selectedSetIds.sentence) : undefined);
 }
 function studyCards() { return cardsForStudySet(cards, activeStudySet()); }
+function libraryGroupData() {
+  if(view!=='library'||activeDeck!=='sentence'||libraryScope?.collection!==sentenceCollection)return null;
+  return buildLessonLibrary({...libraryScope,lessons:inConversation()?allConversationLessons():allVariationLessons()});
+}
+function libraryCards() { return libraryGroupData()?.cards || studyCards(); }
 function inConversation() { return activeDeck === 'sentence' && sentenceCollection === 'conversation'; }
 function inVariation() { return activeDeck === 'sentence' && sentenceCollection === 'variation'; }
 function inOrderedLesson() { return inConversation() || inVariation(); }
@@ -195,14 +203,8 @@ function variationSearchText(lesson) {
   return variationLessonSearchText(lesson);
 }
 function matchingVariationLessons() {
-  const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('ja-JP');
-  const query = normalize(homeQuery).trim();
-  const sets = new Map(availableStudySets().map(set => [set.id, set]));
-  return allVariationLessons().filter(lesson => {
-    const set = sets.get(lesson.id);
-    return set && matchesVariationScene(set,homeGroup)
-      && (!query || normalize(`${set.label} ${set.group} ${variationSearchText(lesson)}`).includes(query));
-  });
+  const availableIds=new Set(availableStudySets().map(set=>set.id));
+  return filterVariationLessons(allVariationLessons(),{group:homeGroup,query:homeQuery}).filter(lesson=>availableIds.has(lesson.id));
 }
 function defaultVariationSet() {
   const lessons = matchingVariationLessons();
@@ -252,14 +254,38 @@ function switchSentenceCollection(next) {
   if (!['core','extra','conversation','variation'].includes(next) || next===sentenceCollection) return;
   sentenceSelections[sentenceCollection]=selectedSetIds.sentence;
   sentenceCollection=next;
+  libraryScope=null;
   selectedSetIds.sentence=sentenceSelections[next] || 'default:all';
   homeQuery=''; homeGroup='all'; selected.clear(); revealedRows.clear(); rankFilter='all'; page=0;
   $('#library-search').value='';
   syncSettingsForm(); startSession(); renderLibrary(); savePreferences();
 }
+function openSentenceCollection(next) {
+  if(!['core','extra','conversation','variation'].includes(next)||!deckData.has('sentence'))return;
+  libraryScope=null;
+  setView('home');
+  switchDeck('sentence');switchSentenceCollection(next);
+  homeScrollPosition=0;window.scrollTo(0,0);renderHome();updateCourseChrome();
+}
+function openGroupLibrary(group) {
+  if(!inOrderedLesson())return;
+  clearTimeout(homeSearchTimer);
+  const label=inVariation()?variationSceneOptions(availableStudySets(),group).find(scene=>scene.id===group)?.label:group;
+  const scope={collection:sentenceCollection,group,query:homeQuery,filters:{...conversationFilters},label:group==='all'?'すべて':label||group};
+  const data=buildLessonLibrary({...scope,lessons:inConversation()?allConversationLessons():allVariationLessons()});
+  if(!data.cards.length){toast('該当する例文がありません。');return;}
+  homeGroup=group;libraryScope=scope;
+  selected.clear();revealedRows.clear();rankFilter='all';page=0;
+  $('#library-search').value='';setView('library');
+}
+function returnToLessonHome() {
+  libraryScope=null;selected.clear();setView('home');
+  $('#home-sets-title')?.focus({preventScroll:true});
+}
 function chooseStudySet(id, { list = false } = {}) {
   const set = availableStudySets().find(item => item.id === id);
   if (!set) return;
+  libraryScope=null;
   selectedSetIds[activeDeck] = id;
   if (inConversation() && !list) lastConversationLessonId = id;
   if (inVariation() && !list) lastVariationLessonId = id;
@@ -299,14 +325,18 @@ function startDefaultPractice() {
   $('#library-search').value = '';
   savePreferences(); syncSettingsForm(); startSession(); setView('study'); speakQuestion();
 }
-function counts() {
+function counts(source=studyCards()) {
   const result = Object.fromEntries(STATUSES.map(item => [item.id, 0]));
-  studyCards().forEach(card => { result[rank(card)] += 1; }); return result;
+  source.forEach(card => { result[rank(card)] += 1; }); return result;
 }
 function pool() { return practicePool(studyCards(), records, scopedSettings()); }
 function updateCourseChrome() {
   const deck = getDeck(activeDeck), target = deck.answerLabel;
   $('#open-global-settings').disabled = !loaded;
+  const sentenceCards=deckData.get('sentence')?.cards||[];
+  $('#sentence-navigation').innerHTML=renderSentenceNavigation({active:activeDeck==='sentence'?sentenceCollection:'',available:loaded&&deckData.has('sentence'),
+    extra:sentenceCollectionCards(sentenceCards,'extra').length,conversation:buildConversationLessons(sentenceCards).length,variation:buildVariationLessons(sentenceCards).length});
+  $('#library-back').textContent=inConversation()?'← レッスン選択に戻る':'← セット選択に戻る';
   $('.brand strong').textContent = view === 'home' ? '한と漢' : inOrderedLesson() ? sentenceCollection : activeDeck === 'kanji' ? '한漢' : deck.label;
   $$('[data-practice-type]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.practiceType === settings.sessionType)));
   $$('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === settings.mode)));
@@ -323,16 +353,19 @@ function updateCourseChrome() {
 }
 function renderOverview() {
   const members = studyCards(), totals = counts(), mastered = totals.good + totals.solid;
+  const libraryMembers=libraryCards(),libraryTotals=counts(libraryMembers),groupData=libraryGroupData();
   $('#nav-count').textContent = members.length.toLocaleString('ja-JP');
-  $('#library-total').textContent = members.length.toLocaleString('ja-JP');
-  $('#library-title').textContent = `${activeDeck==='sentence' && sentenceCollection!=='core'?`${sentenceCollection} · `:''}${activeStudySet()?.label || 'カード一覧'}`;
+  $('#library-total').textContent = libraryMembers.length.toLocaleString('ja-JP');
+  $('#library-title').textContent = groupData?`${sentenceCollection} · ${libraryScope.label}の例文`:`${activeDeck==='sentence' && sentenceCollection!=='core'?`${sentenceCollection} · `:''}${activeStudySet()?.label || 'カード一覧'}`;
+  $('#library-scope-summary').hidden=!groupData;
+  $('#library-scope-summary').textContent=groupData?`${groupData.lessons.length}${inConversation()?'レッスン':'セット'}の例文をまとめて表示しています。`:'';
   $('#settled-count').textContent = mastered.toLocaleString('ja-JP');
   $('#settled-percent').textContent = `${members.length ? Math.round(mastered / members.length * 100) : 0}%`;
   $('#rank-distribution').innerHTML = STATUSES.filter(item => totals[item.id]).map(item => `<span class="rating-${item.id}" style="width:${totals[item.id] / members.length * 100}%;background:var(--rating-line)" title="${esc(item.symbol)} ${totals[item.id]}枚"></span>`).join('');
   $('#rank-distribution').setAttribute('role', 'img');
   $('#rank-distribution').setAttribute('aria-label', STATUSES.map(item => `${item.label}${totals[item.id]}枚`).join('、'));
   $('#rank-board').innerHTML = STATUSES.map(item => `<button class="rank-tile rating-${item.id}" data-rank-tile="${item.id}">${badge(item.id)}<strong>${totals[item.id].toLocaleString('ja-JP')}<small>枚</small></strong></button>`).join('');
-  $('#rank-filters').innerHTML = `<button data-rank-filter="all" aria-pressed="${rankFilter === 'all'}">すべて <strong>${members.length.toLocaleString('ja-JP')}</strong></button>` + STATUSES.map(item => `<button class="rating-${item.id}" data-rank-filter="${item.id}" aria-pressed="${rankFilter === item.id}" aria-label="${esc(item.label)} ${totals[item.id]}枚"><span class="rating-symbol">${item.symbol}</span>${item.id === 'unseen' ? '<span>未回答</span>' : ''}<strong>${totals[item.id].toLocaleString('ja-JP')}</strong></button>`).join('');
+  $('#rank-filters').innerHTML = `<button data-rank-filter="all" aria-pressed="${rankFilter === 'all'}">すべて <strong>${libraryMembers.length.toLocaleString('ja-JP')}</strong></button>` + STATUSES.map(item => `<button class="rating-${item.id}" data-rank-filter="${item.id}" aria-pressed="${rankFilter === item.id}" aria-label="${esc(item.label)} ${libraryTotals[item.id]}枚"><span class="rating-symbol">${item.symbol}</span>${item.id === 'unseen' ? '<span>未回答</span>' : ''}<strong>${libraryTotals[item.id].toLocaleString('ja-JP')}</strong></button>`).join('');
   renderSessionStats();
   if (view === 'home') renderHome();
 }
@@ -419,6 +452,7 @@ function startSession(custom = null, { all = false, autoplay = false } = {}) {
 }
 function switchDeck(id) {
   if (!DECKS.some(deck => deck.id === id) || id === activeDeck || !deckData.has(id)) return;
+  libraryScope=null;
   savePreferences(); activeDeck = id; settings = practiceSettings(preferences.courses[id], id);
   cards = deckData.get(id).cards; selected.clear(); revealedRows.clear(); rankFilter = 'all'; page = 0;
   homeQuery = ''; homeGroup = 'all';
@@ -569,12 +603,15 @@ function previous() {
   renderOverview(); renderCard(); focusCard(); speakQuestion();
 }
 function setView(next, { hash = true } = {}) {
+  const previousView=view,nextView=['home','study','library','progress'].includes(next)?next:'home';
+  if(previousView==='home'&&nextView!=='home')homeScrollPosition=window.scrollY;
+  if(previousView==='library'&&nextView!=='library')libraryScope=null;
   clearLibrarySentence();
   speaker.stop();
   if ($('#practice-settings').open) $('#practice-settings').close();
   if ($('#bulk-rating-dialog').open) $('#bulk-rating-dialog').close();
   if (view === 'study' && next !== 'study' && loaded && session[position]) saveCardView();
-  view = ['home', 'study', 'library', 'progress'].includes(next) ? next : 'home';
+  view = nextView;
   document.body.dataset.view = view;
   $$('.view').forEach(el => { el.hidden = el.id !== `${view}-view`; });
   $$('.main-nav [data-view]').forEach(button => {
@@ -583,18 +620,23 @@ function setView(next, { hash = true } = {}) {
   });
   if (hash && location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
   updateCourseChrome();
-  if (view === 'home') renderHome(); else if (view === 'library') renderLibrary(); else if (view === 'study') renderCard();
+  if (view === 'home') renderHome(); else if (view === 'library') {renderOverview();renderLibrary();} else if (view === 'study') renderCard();
+  if(previousView!==view)window.scrollTo(0,view==='home'?homeScrollPosition:0);
 }
 function renderLibrary() {
   if (view === 'library') speaker.stop();
   const query = $('#library-search').value.normalize('NFC').trim().toLowerCase();
-  const matching = studyCards().filter(card => (rankFilter === 'all' || rank(card) === rankFilter)
-    && (!query || [card.id, card.han, card.kanji, card.hanja, card.meaning, card.english, card.tags, card.topikCategory, card.notes, card.mainKorean, card.variation?.type, card.variation?.instruction, ...(card.sentenceRefs || []).map(ref=>ref.korean), card.sourceWord?.han, card.sourceWord?.kanji, card.sourceWord?.english].some(text => String(text || '').normalize('NFC').toLowerCase().includes(query))));
+  const groupData=libraryGroupData();
+  const matching = libraryCards().filter(card => (rankFilter === 'all' || rank(card) === rankFilter)
+    && (!query || [groupData?.lessonByCard.get(card.id)?.label,card.id, card.han, card.kanji, card.hanja, card.meaning, card.english, card.tags, card.topikCategory, card.notes, card.mainKorean, card.variation?.type, card.variation?.instruction, ...(card.sentenceRefs || []).map(ref=>ref.korean), card.sourceWord?.han, card.sourceWord?.kanji, card.sourceWord?.english].some(text => String(text || '').normalize('NFC').toLowerCase().includes(query))));
   page = Math.max(0, Math.min(page, Math.ceil(matching.length / pageSize) - 1));
   pageCards = matching.slice(page * pageSize, (page + 1) * pageSize);
   const hide = $('#library-hide').checked;
   if(expandedLibrarySentenceId && !librarySentenceCard())clearLibrarySentence();
+  let previousLessonId='';
   $('#library-body').innerHTML = pageCards.length ? pageCards.map(card => {
+    const lesson=groupData?.lessonByCard.get(card.id),heading=lesson&&lesson.id!==previousLessonId?renderLibraryLessonHeading(lesson,sentenceCollection):'';
+    previousLessonId=lesson?.id||'';
     const id = esc(card.id), current = rank(card), mask = hide && !revealedRows.has(card.id);
     const hideHan = mask && settings.libraryDirection === 'han-ko', hideMean = mask && settings.libraryDirection === 'ko-han';
     const accessibleName = hideHan ? 'このカード' : esc(card.han);
@@ -605,7 +647,7 @@ function renderLibrary() {
     const detailId=`library-sentence-detail-${encodeURIComponent(card.id)}`;
     const sentence=activeDeck==='sentence' && !mask?`<button type="button" class="library-sentence-toggle" data-library-sentence="${id}" aria-expanded="${expanded}"${expanded?` aria-controls="${esc(detailId)}"`:''} aria-label="${esc(card.han)}の単語・解説"><span lang="ko">${esc(card.han)}</span><span class="library-sentence-arrow" aria-hidden="true">⌄</span></button>`:`<span lang="ko">${esc(card.han)}</span>`;
     const detail=expanded?`<tr class="library-sentence-detail"><td colspan="5"><section id="${esc(detailId)}" data-library-sentence-detail="${id}" aria-label="${esc(card.han)}の単語・解説">${renderLibrarySentenceDetails(card)}</section></td></tr>`:'';
-    return `<tr${expanded?' class="library-sentence-expanded"':''}><td><input type="checkbox" data-select-card="${id}" aria-label="${accessibleName}を選ぶ"${selected.has(card.id) ? ' checked' : ''}></td><td class="han-cell">${hideHan ? revealButton : `${sentence}${speechButton(card.han)}`}</td><td class="meaning-cell">${hideMean ? revealButton : text}</td><td>${badge(current)}</td><td><button class="table-queue" data-queue-card="${id}" aria-label="${accessibleName}で演習">演習</button></td></tr>${detail}`;
+    return `${heading}<tr${expanded?' class="library-sentence-expanded"':''}><td><input type="checkbox" data-select-card="${id}" aria-label="${accessibleName}を選ぶ"${selected.has(card.id) ? ' checked' : ''}></td><td class="han-cell">${hideHan ? revealButton : `${sentence}${speechButton(card.han)}`}</td><td class="meaning-cell">${hideMean ? revealButton : text}</td><td>${badge(current)}</td><td><button class="table-queue" data-queue-card="${id}" aria-label="${accessibleName}で演習">演習</button></td></tr>${detail}`;
   }).join('') : '<tr><td colspan="5" class="empty-row">該当するカードがありません</td></tr>';
   $('#page-info').textContent = matching.length ? `${page * pageSize + 1} – ${Math.min((page + 1) * pageSize, matching.length)} / ${matching.length}枚` : '0枚';
   $('#prev-page').disabled = page === 0; $('#next-page').disabled = (page + 1) * pageSize >= matching.length;
@@ -614,7 +656,7 @@ function renderLibrary() {
   sentenceWordSheet.refresh();
 }
 function updateSelection() {
-  const present = new Set(studyCards().map(card => card.id)); selected = new Set([...selected].filter(id => present.has(id)));
+  const present = new Set(libraryCards().map(card => card.id)); selected = new Set([...selected].filter(id => present.has(id)));
   $('#selection-count').textContent = `${selected.size}枚選択`; $('#queue-selected').disabled = !selected.size;
   $('#queue-selected').hidden = inOrderedLesson();
   $('#open-bulk-rating').disabled = !selected.size; $('#clear-selection').disabled = !selected.size;
@@ -641,7 +683,7 @@ function openBulkRating() {
 function commitBulkRating() {
   const draft = bulkRatingDraft;
   if (!draft?.rating || draft.deckId !== activeDeck || draft.mode !== settings.mode) return;
-  const result = applyBulkRating(studyCards(), records, draft.ids, draft.mode, draft.rating);
+  const result = applyBulkRating(libraryCards(), records, draft.ids, draft.mode, draft.rating);
   if (!result.edits.length) { $('#bulk-rating-dialog').close(); return; }
   if (!safeWrite(RECORD_KEY, { version: 3, records: result.records })) {
     $('#bulk-rating-error').textContent = 'ステータスを保存できませんでした。変更は適用していません。';
@@ -662,9 +704,10 @@ function revertBulkRating() {
   toast(result.restored ? `${result.restored}枚の変更を元に戻しました` : '変更後に演習・編集したカードはそのまま残しました');
 }
 function practiceSelected(ids) {
-  const selectedCards = studyCards().filter(card => ids.has(card.id)); if (!selectedCards.length) return;
+  const selectedCards = libraryCards().filter(card => ids.has(card.id)); if (!selectedCards.length) return;
   if (inOrderedLesson()) {
-    selected.clear(); startSession(); setView('study'); renderLibrary(); speakQuestion();
+    const lesson=(inConversation()?allConversationLessons():allVariationLessons()).find(lesson=>lesson.cards.some(card=>card.id===selectedCards[0].id));
+    if(lesson)chooseStudySet(lesson.id);
     return;
   }
   const reviewing = settings.sessionType === 'review';
@@ -959,7 +1002,8 @@ function bind() {
     if(target.dataset.sentenceWordMode) { sentenceWordSheet.setMode(target.dataset.sentenceWordMode);return; }
     if(target.dataset.librarySentence) { toggleLibrarySentence(target.dataset.librarySentence);return; }
     if (target.dataset.homeDeck && loaded) { switchDeck(target.dataset.homeDeck); if(target.dataset.homeDeck==='sentence') switchSentenceCollection('core'); return; }
-    if (target.dataset.sentenceCollection && loaded && activeDeck==='sentence') { switchSentenceCollection(target.dataset.sentenceCollection); return; }
+    if (target.dataset.sentenceCollection && loaded) { openSentenceCollection(target.dataset.sentenceCollection); return; }
+    if (target.hasAttribute('data-library-back')) { returnToLessonHome(); return; }
     if (target.dataset.homeMode && loaded) { switchMode(target.dataset.homeMode); return; }
     if (target.hasAttribute('data-start-practice') && loaded) { startDefaultPractice(); return; }
     if (target.hasAttribute('data-reset-conversation-filters') && inConversation()) {
@@ -967,6 +1011,7 @@ function bind() {
     }
     if (target.hasAttribute('data-start-set') && loaded) { chooseStudySet(target.dataset.startSet); return; }
     if (target.hasAttribute('data-list-set') && loaded) { chooseStudySet(target.dataset.listSet, { list: true }); return; }
+    if (target.hasAttribute('data-list-group') && loaded) { openGroupLibrary(target.dataset.listGroup); return; }
     if (target.hasAttribute('data-set-group')) { homeGroup = target.dataset.setGroup; renderHome(); $$('[data-set-group]').find(button=>button.dataset.setGroup===homeGroup)?.focus({preventScroll:true}); return; }
     if (target.hasAttribute('data-resume-study')) { setView('study'); speakQuestion(); return; }
     if (target.dataset.speak) { speaker.toggle(target.dataset.speak); return; }
