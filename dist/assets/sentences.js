@@ -12,6 +12,41 @@ const contentHeaders = new Set([
 ].map(value => sheetHeader(value).normalize('NFKC')));
 const isContentHeader = header => contentHeaders.has(header) || /^(?:使用韓国語|使用単語ID|文中表記|文中訳)_(?:main|[1-9][0-9]*)$/u.test(header);
 const normalizeAnswer = value => clean(value).normalize('NFKC').toLowerCase().replace(/\s+/gu, '').replace(/[。.!！?？]+$/u, '');
+
+/** Recover metadata cells whose headings were omitted from the legacy conversation import. */
+function legacyConversationColumns(rows, headers) {
+  const headerKey = name => sheetHeader(name).normalize('NFKC');
+  if (headers.includes(headerKey('セットID'))) return new Map();
+  const value = (row, name) => clean(row[headers.indexOf(headerKey(name))]);
+  const tags = row => categoryLabels(value(row, 'ジャンル') || value(row, 'カテゴリ'));
+  const unnamed = headers.flatMap((header, index) => header ? [] : [index]);
+  const populated = column => rows.slice(1).filter(row => clean(row[column]));
+  const groups = unnamed.filter(column => {
+    const filled = populated(column);
+    return filled.length > 0 && filled.every(row => {
+      const group = clean(row[column]), turn = Number(value(row, 'ターン').normalize('NFKC'));
+      return /^conv_\d{8}_\d{2}$/u.test(group)
+        && Number.isSafeInteger(turn) && turn > 0 && turn < 100
+        && value(row, 'id_sentence') === `${group}_${String(turn).padStart(2, '0')}`
+        && tags(row).some(tag => tag.normalize('NFKC').toLowerCase() === 'conversation')
+        && value(row, '話者') && value(row, 'シチュエーション');
+    });
+  });
+  if (groups.length !== 1) return new Map();
+  // Read the stored group value, never manufacture groups from IDs, text or row order.
+  const result = new Map([[headerKey('セットID'), groups[0]]]);
+  if (!headers.includes(headerKey('会話カテゴリ')) && !headers.includes(headerKey('カテゴリ'))) {
+    const categories = unnamed.filter(column => {
+      if (column === groups[0]) return false;
+      const filled = populated(column);
+      return filled.length > 0 && filled.every(row => clean(row[groups[0]]) && tags(row).some(tag =>
+        tag.normalize('NFKC').toLowerCase() !== 'conversation' && tag === clean(row[column])));
+    });
+    if (categories.length === 1) result.set(headerKey('会話カテゴリ'), categories[0]);
+  }
+  return result;
+}
+
 const dictionaries=new WeakMap();
 function dictionaryFor(words) {
   if (dictionaries.has(words)) return dictionaries.get(words);
@@ -59,12 +94,16 @@ export function normalizeSentences(text, {collection} = {}) {
     .map(item=>({position:Number(item.match[1]),column:item.index})).sort((a,b)=>a.position-b.position);
   if (new Set(numbered.map(item=>item.position)).size !== numbered.length) throw new Error('使用韓国語の番号列が重複しています。');
   const contentColumns = headers.map((header,index) => isContentHeader(header) ? index : -1).filter(index => index >= 0);
+  const legacyColumns = dedicatedVariation ? new Map() : legacyConversationColumns(rows, headers);
   const cards = [], warnings = [], ids = new Set(), variationOrders = new Map(); let excludedRows = 0;
   for (let index=1;index<rows.length;index++) {
     const row=rows[index]; if (row.every(value=>!clean(value))) continue;
     // Sheet checkboxes may extend far past the lessons. Only textbook columns make a variation row nonempty.
     if (dedicatedVariation && contentColumns.every(column => !clean(row[column]))) continue;
-    const value = header => clean(row[headers.indexOf(sheetHeader(header).normalize('NFKC'))]);
+    const value = header => {
+      const name = sheetHeader(header).normalize('NFKC'), column = headers.indexOf(name);
+      return clean(row[column >= 0 ? column : legacyColumns.get(name)]);
+    };
     const id=value('id_sentence'), han=value('例文_韓国語'), kanji=value('例文_日本語');
     if (!id || !han || !kanji) {
       if (dedicatedVariation) throw new Error(`${index+1}行目: variationにはID・韓国語例文・日本語例文が必要です。`);
