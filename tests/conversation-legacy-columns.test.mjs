@@ -64,6 +64,27 @@ test('legacy headings restore all 271 source utterances as the original 30 varia
   assert.ok(new Set(grouped.map(lesson => lesson.category)).size < 30, 'shared categories do not merge distinct sets');
 });
 
+test('blank or absent notes never split otherwise complete conversation lessons', () => {
+  const notesColumn = fixture[0].indexOf('備考');
+  assert.ok(notesColumn >= 0);
+  const blank = fixture.map((line, index) => line.map((cell, column) => index && column === notesColumn ? '' : cell));
+  const absent = blank.map(line => line.filter((_, column) => column !== notesColumn));
+  const expected = lessons(fixture).map(lesson => ({ id: lesson.id, category: lesson.category,
+    cards: lesson.cards.map(card => ({ id: card.id, han: card.han, kanji: card.kanji, turn: card.conversation.turn })) }));
+  for (const source of [blank, absent, legacy(blank), legacy(absent)]) {
+    const parsed = parse(source);
+    assert.deepEqual(parsed.warnings, []);
+    assert.equal(parsed.cards.length, 271);
+    assert.ok(parsed.cards.every(card => card.notes === ''));
+    const actual = lessons(source);
+    assert.equal(actual.length, 30);
+    assert.ok(actual.every(lesson => !lesson.singleton));
+    assert.deepEqual(actual.map(lesson => ({ id: lesson.id, category: lesson.category,
+      cards: lesson.cards.map(card => ({ id: card.id, han: card.han, kanji: card.kanji, turn: card.conversation.turn })) })), expected);
+    for (const lesson of actual) assert.deepEqual(ids(conversationLessonCards(parsed.cards, lesson.id)), ids(lesson.cards));
+  }
+});
+
 test('recovery reads cell identity regardless of column order or source row order', () => {
   const original = legacy(fixture);
   const order = original[0].map((_, index) => index).reverse();
