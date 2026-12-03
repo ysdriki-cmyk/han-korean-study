@@ -1,6 +1,6 @@
-import { resolveSentenceWords } from './sentences.js?v=10';
+import { resolveSentenceWords } from './sentences.js?v=11';
 import { speechButton } from './speech-view.js';
-import { findSentenceWordExamples } from './sentence-examples.js?v=6';
+import { findSentenceWordExamples } from './sentence-examples.js?v=7';
 import { RATINGS, UNSEEN, ratingFor } from './assessment.js?v=3';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));

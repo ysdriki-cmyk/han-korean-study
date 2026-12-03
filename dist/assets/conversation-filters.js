@@ -1,5 +1,6 @@
 import { categoryLabels } from './sheet-fields.js';
 import { practiceCount } from './practice.js?v=18';
+import { conversationGenre } from './conversation-genres.js';
 
 const FIELDS = Object.freeze(['speechStyle', 'audience', 'priority', 'role', 'speaker', 'wordTag']);
 const clean = value => typeof value === 'string' ? value.normalize('NFKC').trim() : '';
@@ -47,7 +48,7 @@ export function conversationLessonSearchText(lesson) {
     ...cards.flatMap(card=>{
       const meta=metadata(card);
       return [meta.category,meta.situation,meta.usageNote,meta.wordTags];
-    })].map(clean).filter(Boolean).join(' ');
+    }), ...(lesson ? [conversationGenre(lesson)] : [])].map(clean).filter(Boolean).join(' ');
 }
 
 /**
@@ -58,7 +59,8 @@ export function filterConversationLessons(lessons, { query = '', group = 'all', 
   const active = Object.entries(normalizeConversationFilters(filters)).filter(([, value]) => value);
   const needle = key(query), selectedGroup = clean(group);
   return validLessons(lessons).filter(lesson => {
-    if (selectedGroup && selectedGroup !== 'all' && key(lesson.category || '会話') !== key(selectedGroup)) return false;
+    if (selectedGroup && selectedGroup !== 'all' && key(conversationGenre(lesson)) !== key(selectedGroup)
+      && key(lesson.category || '会話') !== key(selectedGroup)) return false;
     if (needle && !key(conversationLessonSearchText(lesson)).includes(needle)) return false;
     return !active.length || lesson.cards.some(card => {
       const meta = metadata(card);

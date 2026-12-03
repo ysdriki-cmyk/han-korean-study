@@ -78,6 +78,10 @@ test('conversation exposes collapsed metadata selectors and one lesson-level sta
   assert.ok(!html.includes('data-conversation-filter="wordTag"'));
   assert.ok(html.includes('placeholder="場面・使い方メモを検索"'));
   assert.ok(html.includes('data-reset-conversation-filters disabled'));
+  assert.ok(html.indexOf('conversation-genres-heading') < html.indexOf('class="home-set-list"'));
+  assert.ok(html.indexOf('id="conversation-filters"') > html.indexOf('</ul>'));
+  assert.ok(html.includes('aria-label="会話のジャンル"'));
+  assert.ok(!html.includes('aria-label="レッスンの種類"'));
 });
 
 test('metadata selectors retain escaped choices and expose active conditions without prose', () => {

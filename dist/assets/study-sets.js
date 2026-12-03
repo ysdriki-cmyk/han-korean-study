@@ -6,6 +6,7 @@ import { sentenceCollectionCards } from './sentence-collections.js?v=3';
 import { buildConversationLessons, conversationLessonCards } from './conversations.js?v=4';
 import { buildVariationLessons, variationLessonCards } from './variations.js?v=2';
 import { variationScenesForLesson } from './variation-scenes.js';
+import { conversationGenre } from './conversation-genres.js';
 
 const DECKS = new Set(['kanji', 'vocabulary', 'sentence']);
 const TEXT_FIELDS = new Set(['han', 'kanji', 'hanja', 'meaning', 'english', 'tags', 'topikCategory', 'mainKorean']);
@@ -102,7 +103,7 @@ export function buildStudySets(deckId, cards, customSets = [], {collection='core
   const source = deckId==='sentence' ? sentenceCollectionCards(deckCards(cards,deckId),collection) : deckCards(cards, deckId);
   if (deckId === 'sentence' && collection === 'conversation') {
     return buildConversationLessons(source).map(lesson => ({
-      id: lesson.id, sourceId: lesson.sourceId, label: lesson.label, group: lesson.category || '会話',
+      id: lesson.id, sourceId: lesson.sourceId, label: lesson.label, group: conversationGenre(lesson),
       kind: 'conversation', deckId, collection,
     }));
   }

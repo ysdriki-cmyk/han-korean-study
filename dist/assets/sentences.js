@@ -25,7 +25,7 @@ function legacyConversationColumns(rows, headers) {
     const filled = populated(column);
     return filled.length > 0 && filled.every(row => {
       const group = clean(row[column]), turn = Number(value(row, 'ターン').normalize('NFKC'));
-      return /^conv_\d{8}_\d{2}$/u.test(group)
+      return /^conv_(?:answers_)?\d{8}_\d{2}$/u.test(group)
         && Number.isSafeInteger(turn) && turn > 0 && turn < 100
         && value(row, 'id_sentence') === `${group}_${String(turn).padStart(2, '0')}`
         && tags(row).some(tag => tag.normalize('NFKC').toLowerCase() === 'conversation')
@@ -43,6 +43,20 @@ function legacyConversationColumns(rows, headers) {
         tag.normalize('NFKC').toLowerCase() !== 'conversation' && tag === clean(row[column])));
     });
     if (categories.length === 1) result.set(headerKey('会話カテゴリ'), categories[0]);
+  }
+  if (!headers.includes(headerKey('会話形式'))) {
+    const formats = unnamed.filter(column => {
+      if (column === groups[0]) return false;
+      const filled = populated(column);
+      return filled.length > 0 && filled.every(row => {
+        const format = clean(row[column]).normalize('NFKC').toLowerCase();
+        const turn = Number(value(row, 'ターン').normalize('NFKC'));
+        return ['返答パターン', 'response-patterns'].includes(format)
+          && /^conv_answers_\d{8}_\d{2}$/u.test(clean(row[groups[0]]))
+          && value(row, '話者') === (turn === 1 ? 'A' : 'B');
+      });
+    });
+    if (formats.length === 1) result.set(headerKey('会話形式'), formats[0]);
   }
   return result;
 }

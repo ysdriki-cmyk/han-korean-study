@@ -1,6 +1,6 @@
-import { answerFields } from './decks.js?v=12';
+import { answerFields } from './decks.js?v=13';
 import { splitKanjiHints } from './kanji.js';
-import { matchSentenceAnswer } from './sentences.js?v=10';
+import { matchSentenceAnswer } from './sentences.js?v=11';
 
 const normalize = value => String(value ?? '').normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, '').replace(/[〜～]/gu, '~').replace(/[。.!！?？]+$/u, '');
 

@@ -55,6 +55,9 @@ test('legacy headings restore all 271 source utterances as the original 30 varia
   assert.equal(grouped.filter(lesson => lesson.count === 9).length, 29);
   assert.equal(grouped.filter(lesson => lesson.count === 10).length, 1);
   assert.ok(grouped.every(lesson => !lesson.singleton));
+  const enlistment = grouped.find(lesson => lesson.label === '兵役と就活のタイミング');
+  assert.equal(enlistment.id, 'conversation:conv_20261114_19');
+  assert.equal(enlistment.count, 9);
   assert.equal(new Set(grouped.flatMap(lesson => ids(lesson.cards))).size, 271);
   for (const lesson of grouped) {
     assert.deepEqual(lesson.cards.map(card => card.conversation.turn), Array.from({ length: lesson.count }, (_, i) => i + 1));
@@ -83,6 +86,36 @@ test('blank or absent notes never split otherwise complete conversation lessons'
       cards: lesson.cards.map(card => ({ id: card.id, han: card.han, kanji: card.kanji, turn: card.conversation.turn })) })), expected);
     for (const lesson of actual) assert.deepEqual(ids(conversationLessonCards(parsed.cards, lesson.id)), ids(lesson.cards));
   }
+});
+
+test('new reply-pattern imports with omitted headings do not split existing conversations', () => {
+  const headers=[...fixture[0],'会話形式'];
+  const byName=Object.fromEntries(headers.map((name,index)=>[name,index]));
+  const replyRows=Array.from({length:6},(_,index)=>{
+    const id='conv_answers_20261203_01',turn=index+1;
+    const values={'id_sentence':`${id}_${String(turn).padStart(2,'0')}`,'セットID':id,
+      '例文_韓国語':index?'아직 없어요.':'한국에 와 본 적이 있어요?',
+      '例文_日本語':index?'まだありません。':'韓国に来たことはありますか？',
+      'ジャンル':'#conversation #日本・韓国の文化','シチュエーション':'訪韓への返答練習',
+      'ターン':turn,'話者':index?'B':'A','会話カテゴリ':'日本・韓国の文化','会話形式':'返答パターン'};
+    return headers.map(name=>values[name]??'');
+  });
+  const source=[headers,...fixture.slice(1).map(line=>[...line,'']),...replyRows];
+  const omitted=[headers.map(name=>['セットID','会話カテゴリ','会話形式'].includes(name)?'':name),...source.slice(1)];
+  const expected=lessons(source),actual=lessons(omitted);
+  assert.deepEqual(actual,expected);
+  assert.equal(actual.length,31);
+  assert.ok(actual.every(lesson=>!lesson.singleton));
+  assert.equal(actual.find(lesson=>lesson.label==='兵役と就活のタイミング').count,9);
+  assert.equal(actual.find(lesson=>lesson.format==='response-patterns').count,6);
+  const explicitFormat=omitted.map(line=>[...line]);
+  explicitFormat[0][byName['会話形式']]='会話形式';
+  for(const line of explicitFormat.slice(1))line[byName['会話形式']]='';
+  assert.ok(lessons(explicitFormat).every(lesson=>!lesson.format),'explicit blank format remains authoritative');
+  const ambiguous=omitted.map(line=>[...line,line[byName['会話形式']]]);
+  ambiguous[0][ambiguous[0].length-1]='';
+  assert.ok(lessons(ambiguous).every(lesson=>!lesson.format),'two matching unnamed columns remain ambiguous');
+  assert.equal(lessons(ambiguous).length,31,'format ambiguity never splits a valid group');
 });
 
 test('recovery reads cell identity regardless of column order or source row order', () => {

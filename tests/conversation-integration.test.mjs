@@ -16,7 +16,7 @@ test('the shipped conversations form 158 complete lessons and never enter regula
   const sets = buildStudySets('sentence', cards, [], {collection:'conversation'});
   assert.equal(conversation.length, 1106);
   assert.equal(sets.length, 158);
-  assert.equal(new Set(sets.map(set => set.group)).size, 13);
+  assert.equal(new Set(sets.map(set => set.group)).size, 12);
   assert.ok(sets.every(set => set.kind === 'conversation'));
   const selected = sets.flatMap(set => cardsForStudySet(cards, set));
   assert.equal(selected.length, 1106);

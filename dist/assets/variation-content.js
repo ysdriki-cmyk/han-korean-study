@@ -1,5 +1,5 @@
-import { normalizeSentences } from './sentences.js?v=10';
-import { namespaceCards } from './decks.js?v=12';
+import { normalizeSentences } from './sentences.js?v=11';
+import { namespaceCards } from './decks.js?v=13';
 import { isVariationSentence } from './sentence-collections.js?v=3';
 
 /** A dedicated sheet supplies membership; IDs and optional genre cells do not. */

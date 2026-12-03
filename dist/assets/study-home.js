@@ -1,5 +1,6 @@
-import { normalizeConversationFilters } from './conversation-filters.js?v=2';
+import { normalizeConversationFilters } from './conversation-filters.js?v=3';
 import { matchesVariationScene, variationSceneOptions } from './variation-scenes.js';
+import { conversationGenreOptions } from './conversation-genres.js';
 
 const STATUSES = Object.freeze([
   { id: 'solid', symbol: '◎', label: '完璧' },
@@ -96,6 +97,11 @@ function variationSceneControls(options,total,selected) {
   return `<section class="home-variation-scenes" aria-labelledby="variation-scenes-heading"><div class="home-scene-heading"><h3 id="variation-scenes-heading">シーンで選ぶ</h3>${button('all','すべて',total,true)}</div><div class="home-scene-grid" role="group" aria-label="練習するシーン">${options.map(option=>button(option.id,option.label,option.count)).join('')}</div></section>`;
 }
 
+function conversationGenreControls(options,total,selected) {
+  const button = (id,label,total,all=false) => `<button type="button" class="home-scene-choice${all?' home-scene-all':''}" data-set-group="${esc(id)}" aria-pressed="${selected===id}" aria-label="${esc(label)}、${number(total)}レッスン"><strong>${esc(label)}</strong><span>${number(total)}レッスン</span></button>`;
+  return `<section class="home-variation-scenes home-conversation-genres" aria-labelledby="conversation-genres-heading"><div class="home-scene-heading"><h3 id="conversation-genres-heading">ジャンルで選ぶ</h3>${button('all','すべて',total,true)}</div><div class="home-scene-grid" role="group" aria-label="会話のジャンル">${options.map(option=>button(option.id,option.label,option.count)).join('')}</div></section>`;
+}
+
 /** Render the home screen. The caller owns state, event handling, and the set builder dialog. */
 export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = null, sets = [], query = '', group = 'all', canResume = false, canCreate = false, sentenceCollection='core', extraProgress={}, conversationProgress={}, variationProgress={}, conversationFilters={}, conversationFilterOptions={}, conversationDetailsOpen=false } = {}) {
   const selectedCourse = courses.find(course => course.id === activeDeck);
@@ -114,6 +120,7 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
   const conversation=activeDeck==='sentence' && sentenceCollection==='conversation';
   const variation=activeDeck==='sentence' && sentenceCollection==='variation';
   const scenes=variation?variationSceneOptions(sets,group):[];
+  const genres=conversation?conversationGenreOptions(sets):[];
   const selectedScene=scenes.find(scene=>scene.id===group);
   const additional=progressFor(extraProgress);
   const dialogue=progressFor(conversationProgress);
@@ -136,12 +143,13 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
     <section class="home-sets" aria-labelledby="home-sets-title">
       <div class="home-sets-heading"><h2 id="home-sets-title">${esc(collectionTitle)}<span>の${itemLabel}</span></h2><div class="home-mode-switch" role="group" aria-label="演習モード">${modes.map(item => `<button type="button" data-home-mode="${item.id}" aria-pressed="${selectedMode === item.id}" title="${esc(item.direction)}"><strong lang="ko">${item.label}</strong><span>${esc(item.direction)}</span></button>`).join('')}</div></div>
       ${scenes.length?variationSceneControls(scenes,sets.length,group):''}
+      ${genres.length?conversationGenreControls(genres,sets.length,group):''}
       ${variation?`<div class="home-variation-start">${startButton}</div>`:''}
       <div class="home-set-tools"><label class="home-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="set-search" type="search" value="${esc(query)}" aria-label="${searchLabel}" placeholder="${searchLabel}" autocomplete="off"></label>${canCreate ? '<button type="button" class="home-button home-create" data-create-set aria-haspopup="dialog"><span aria-hidden="true">＋</span>セットを作成</button>' : ''}</div>
-      ${conversation ? conversationFilterControls(conversationFilters, conversationFilterOptions, conversationDetailsOpen) : ''}
-      ${scenes.length?'':`<div class="home-set-tabs" role="group" aria-label="${itemLabel}の種類"><button type="button" data-set-group="all" aria-pressed="${group === 'all'}">すべて</button>${shownGroups.map(value => `<button type="button" data-set-group="${esc(value)}" aria-pressed="${group === value}">${esc(value)}</button>`).join('')}</div>`}
+      ${scenes.length||genres.length?'':`<div class="home-set-tabs" role="group" aria-label="${itemLabel}の種類"><button type="button" data-set-group="all" aria-pressed="${group === 'all'}">すべて</button>${shownGroups.map(value => `<button type="button" data-set-group="${esc(value)}" aria-pressed="${group === value}">${esc(value)}</button>`).join('')}</div>`}
       <div class="home-list-heading"><span class="home-set-results">${available ? `${number(filteredSets.length)} ${itemLabel}` : '読み込み中…'}</span><div class="home-legend" aria-label="評価の色">${STATUSES.map(status => `<span class="home-legend-item home-rating-${status.id}" title="${esc(status.label)}" aria-label="${esc(status.symbol)} ${esc(status.label)}"><i aria-hidden="true"></i><span aria-hidden="true">${status.symbol}</span></span>`).join('')}</div></div>
       ${!available ? '<div class="home-empty" role="status"><span class="home-loading-dot" aria-hidden="true"></span><p>学習セットを読み込み中…</p></div>' : filteredSets.length ? `<ul class="home-set-list">${filteredSets.map(set => setRow(selectedScene?{...set,group:selectedScene.label}:set, canCreate)).join('')}</ul>` : `<div class="home-empty" role="status"><p>${query || group !== 'all' ? `該当する${itemLabel}がありません` : `${itemLabel}がありません`}</p>${canCreate && group === 'カスタム' && !query ? '<button type="button" class="home-button home-button-secondary" data-create-set aria-haspopup="dialog">セットを作成</button>' : ''}</div>`}
+      ${conversation ? conversationFilterControls(conversationFilters, conversationFilterOptions, conversationDetailsOpen) : ''}
     </section>
   </div>`;
 }
