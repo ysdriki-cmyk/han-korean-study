@@ -44,11 +44,13 @@ test('aggregate lesson headings escape source text and launch the correct comple
   assert.equal(renderLibraryLessonHeading(null,'conversation'),'');
 });
 
-test('global collection navigation has live counts, selection and unavailable states',()=>{
+test('collapsed collection picker has live counts, selection and unavailable states',()=>{
   const html=renderSentenceNavigation({active:'conversation',available:true,extra:1378,conversation:215,variation:67});
-  assert.equal((html.match(/data-sentence-collection=/g)||[]).length,3);
+  assert.equal((html.match(/data-sentence-collection=/g)||[]).length,4);
   assert.ok(html.includes('data-sentence-collection="conversation" aria-pressed="true"'));
   assert.ok(html.includes('extra 追加の例文、1,378枚'));
   assert.ok(html.includes('variation 一つの文を変形する、67セット'));
-  assert.equal((renderSentenceNavigation().match(/ disabled/g)||[]).length,3);
+  assert.equal((renderSentenceNavigation().match(/ disabled/g)||[]).length,4);
+  assert.ok(html.includes('data-home-picker>'));
+  assert.ok(!html.includes('data-home-picker open'));
 });

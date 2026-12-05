@@ -23,7 +23,7 @@ test('practiced variation remains available individually while the random start 
     conversationFilters: { priority: 'A' }, conversationFilterOptions: { priority: ['A'] } });
   assert.ok(html.includes('data-sentence-collection="core"'));
   assert.ok(html.includes('variation<span>のセット</span>'));
-  assert.ok(html.includes('未演習のセットをランダムに選び、原型から派生の順に練習します。'));
+  assert.ok(!html.includes('未演習のセットをランダムに選び、原型から派生の順に練習します。'));
   assert.ok(html.includes('title="未演習のセットをランダムに選んで開始"'));
   assert.ok(html.includes('data-start-practice disabled>未演習のセットはありません'));
   assert.ok(html.includes('data-start-set="variation:eat"'));
@@ -34,8 +34,7 @@ test('practiced variation remains available individually while the random start 
   assert.ok(html.includes('data-resume-study'));
   assert.ok(!html.includes('data-conversation-details'));
   assert.ok(!html.includes('data-conversation-filter='));
-  assert.ok(!html.includes('data-sentence-collection="extra"'));
-  assert.ok(!html.includes('data-sentence-collection="variation"'));
+  assert.ok(html.includes('data-sentence-collection="variation" aria-pressed="true"'));
 });
 
 test('empty variation is disabled and search only starts visible nonempty families', () => {
@@ -96,7 +95,7 @@ test('variation titles, IDs and search input are escaped', () => {
   assert.ok(html.includes('value="&quot;"'));
 });
 
-test('variation collection controls stay absent outside sentence or within other sentence collections', () => {
+test('collection pickers stay absent outside sentence and variation start stays scoped', () => {
   for (const fields of [
     { activeDeck: 'kanji', sentenceCollection: 'variation' },
     { activeDeck: 'vocabulary', sentenceCollection: 'variation' },
@@ -104,7 +103,7 @@ test('variation collection controls stay absent outside sentence or within other
     { sentenceCollection: 'extra' },
   ]) {
     const html = render(fields);
-    assert.ok(!html.includes('data-sentence-collection="variation"'));
+    assert.equal(html.includes('data-sentence-collection="variation"'),!fields.activeDeck);
     assert.ok(!html.includes('home-variation-note'));
     assert.ok(!html.includes('data-start-practice>練習を開始する'));
   }

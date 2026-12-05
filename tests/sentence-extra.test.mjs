@@ -39,10 +39,11 @@ test('extra explicitly selects only subtitle cards and shares their stable learn
   assert.deepEqual(cardsForStudySet(cards,{...extra[0],collection:'invalid'}),[]);
 });
 
-test('extra keeps a clear way back while collection entries live in the header',()=>{
+test('extra keeps a clear way back inside the collapsed collection picker',()=>{
   const courses=[{id:'sentence',label:'sentence',count:772}];
   const core=renderStudyHome({courses,activeDeck:'sentence',extraProgress:{total:700}});
-  assert.ok(!core.includes('data-sentence-collection="extra"'));
+  assert.ok(core.includes('data-sentence-collection="extra"'));
+  assert.ok(core.includes('data-home-picker>'));
   assert.equal((core.match(/data-home-deck=/gu)||[]).length,1);
   const extra=renderStudyHome({courses,activeDeck:'sentence',sentenceCollection:'extra',extraProgress:{total:700}});
   assert.ok(extra.includes('data-sentence-collection="core"'));

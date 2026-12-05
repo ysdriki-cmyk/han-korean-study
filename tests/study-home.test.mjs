@@ -11,11 +11,14 @@ const lessons = [
 ];
 const render = fields => renderStudyHome({ courses, activeDeck: 'sentence', conversationProgress, ...fields });
 
-test('sentence collections move to the header without adding a course or duplicate home cards', () => {
+test('sentence collections and courses stay inside closed home pickers', () => {
   const html = render({ extraProgress: { total: 1378 } });
   assert.equal((html.match(/data-home-deck=/gu) || []).length, 1);
-  assert.ok(!html.includes('data-sentence-collection="extra"'));
-  assert.ok(!html.includes('data-sentence-collection="conversation"'));
+  assert.ok(html.includes('data-sentence-collection="extra"'));
+  assert.ok(html.includes('data-sentence-collection="conversation"'));
+  assert.equal((html.match(/data-home-picker>/gu)||[]).length,2);
+  assert.ok(!html.includes('data-home-picker open'));
+  assert.ok(!html.includes('home-collection-nav'));
   const nav=renderSentenceNavigation({available:true,extra:1378,conversation:158,variation:67});
   assert.ok(nav.includes('conversation 会話レッスン、158レッスン'));
   assert.ok(nav.includes('extra 追加の例文、1,378枚'));
@@ -30,7 +33,7 @@ test('conversation has lesson actions, speech counts and independent navigation'
   assert.ok(html.includes('7発話'));
   assert.ok(html.includes('音声の確認のレッスンを開始'));
   assert.ok(html.includes('data-start-set="conversation:01-01"'));
-  assert.equal(html.includes('data-sentence-collection="extra"'), false);
+  assert.equal((html.match(/data-sentence-collection="extra"/gu)||[]).length, 1);
   assert.ok(html.includes('aria-label="○・◎の割合 100%"'));
   assert.equal(/class="home-set-count">7枚/u.test(html), false);
 });

@@ -26,9 +26,8 @@ import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=2
 import { randomVariationLesson, unpracticedVariationLessons } from './variation-practice.js?v=2';
 import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=5';
 import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=1';
-import { renderStudyHome } from './study-home.js?v=14';
+import { renderStudyHome } from './study-home.js?v=15';
 import { variationSceneOptions, variationLessonSearchText } from './variation-scenes.js';
-import { renderSentenceNavigation } from './sentence-navigation.js';
 import { filterVariationLessons, buildLessonLibrary, renderLibraryLessonHeading } from './lesson-library.js';
 import { parseCategorySheet } from './category-sheet.js?v=2';
 import { parseWordKanjiReferences, findWordKanjiReferences } from './word-kanji.js';
@@ -333,9 +332,6 @@ function pool() { return practicePool(studyCards(), records, scopedSettings()); 
 function updateCourseChrome() {
   const deck = getDeck(activeDeck), target = deck.answerLabel;
   $('#open-global-settings').disabled = !loaded;
-  const sentenceCards=deckData.get('sentence')?.cards||[];
-  $('#sentence-navigation').innerHTML=renderSentenceNavigation({active:activeDeck==='sentence'?sentenceCollection:'',available:loaded&&deckData.has('sentence'),
-    extra:sentenceCollectionCards(sentenceCards,'extra').length,conversation:buildConversationLessons(sentenceCards).length,variation:buildVariationLessons(sentenceCards).length});
   $('#library-back').textContent=inConversation()?'← レッスン選択に戻る':'← セット選択に戻る';
   $('.brand strong').textContent = view === 'home' ? '한と漢' : inOrderedLesson() ? sentenceCollection : activeDeck === 'kanji' ? '한漢' : deck.label;
   $$('[data-practice-type]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.practiceType === settings.sessionType)));
@@ -982,6 +978,7 @@ function handleCardAction(action) {
 function bind() {
   learningBackupControls=createLearningBackupControls({storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)},onRestored:reloadRestoredLearning,stopSpeech:()=>speaker.stop()});
   document.addEventListener('click', event => {
+    $$('[data-home-picker][open]').forEach(picker => { if (!picker.contains(event.target)) picker.open = false; });
     if(sentenceWordSheet.inlineState() && !event.target.closest('.sentence-word'))sentenceWordSheet.close();
     const usageRow = event.target.closest('[data-usage-example-row]');
     const usageToggle = event.target.closest('[data-usage-toggle]') || (!event.target.closest('button,a,input,select,textarea') && usageRow?.querySelector('[data-usage-toggle]'));
@@ -1121,6 +1118,10 @@ function bind() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) speaker.stop(); else if (loaded) refreshRemote(); });
   window.addEventListener('hashchange', () => setView(location.hash.slice(1), { hash: false }));
   document.addEventListener('keydown', event => {
+    if(event.key==='Escape') {
+      const picker=$$('[data-home-picker][open]')[0];
+      if(picker){event.preventDefault();picker.open=false;picker.querySelector('summary').focus({preventScroll:true});return;}
+    }
     if(event.key==='Escape' && sentenceWordSheet.isOpen()){event.preventDefault();sentenceWordSheet.close();return;}
     if (view !== 'study' || settings.mode !== 'read' || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || $('#practice-settings').open || $('#bulk-rating-dialog').open || $('#learning-restore-dialog').open || sentenceWordSheet.isOpen()) return;
     const target = event.target; if (target.closest('input,select,textarea,[contenteditable=true]')) return;

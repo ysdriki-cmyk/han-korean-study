@@ -245,7 +245,7 @@ function appDocumentHandler(type) {
 
 test('actual application clicks keep sound, row ratings and word details as separate actions',t=>{
   const f=fixture(t),sounds=[];
-  const context=vm.createContext({sentenceWordSheet:f.sheet,speaker:{toggle:text=>sounds.push(text)},loaded:true,activeDeck:'sentence',inConversation:()=>false});
+  const context=vm.createContext({$$:()=>[],sentenceWordSheet:f.sheet,speaker:{toggle:text=>sounds.push(text)},loaded:true,activeDeck:'sentence',inConversation:()=>false});
   vm.runInContext(`globalThis.handle=${appDocumentHandler('click')};`,context);
   const click=selector=>{
     const target=f.tableButton(selector);assert.ok(target,`Missing button ${selector}`);
@@ -275,7 +275,7 @@ test('actual application clicks keep sound, row ratings and word details as sepa
 test('actual application keyboard handling protects sentence ratings during inline edits and Escape restores focus',t=>{
   const f=fixture(t),sentenceRatings=[];
   const context=vm.createContext({view:'study',settings:{mode:'read'},revealed:true,sentenceWordSheet:f.sheet,
-    $:()=>({open:false}),STATUSES:[{id:'hard'}],rateCard:rating=>sentenceRatings.push(rating)});
+    $:()=>({open:false}),$$:()=>[],STATUSES:[{id:'hard'}],rateCard:rating=>sentenceRatings.push(rating)});
   vm.runInContext(`globalThis.handle=${appDocumentHandler('keydown')};`,context);
   const event=key=>({key,code:key==='1'?'Digit1':key,target:{closest:()=>null},preventDefault(){this.prevented=true;}});
   f.sheet.open(0,{status:true});
