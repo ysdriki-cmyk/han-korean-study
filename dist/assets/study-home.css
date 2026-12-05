@@ -33,6 +33,7 @@ body[data-view=home] .workspace-controls { display: none; }
 .study-home .header-collection[aria-pressed=true] { border-color:#b8d3f8; background:#edf5ff; color:#2368c7; }
 .study-home .header-collection:disabled { opacity:.5; cursor:default; }
 .study-home .home-sets { padding-top:18px; }
+.study-home.study-home-cards .home-sets { padding-top:0; }
 .study-home .home-toolbar .home-mode-switch button { min-height:36px; }
 .study-home .home-toolbar .home-mode-switch button > strong { font-size:14px; }
 .study-set-context { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; min-width: 0; margin: 14px 0 0; color: #758196; font-size: 12px; }

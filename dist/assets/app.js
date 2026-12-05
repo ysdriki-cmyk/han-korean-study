@@ -26,7 +26,7 @@ import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=2
 import { randomVariationLesson, unpracticedVariationLessons } from './variation-practice.js?v=2';
 import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=5';
 import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=1';
-import { renderStudyHome } from './study-home.js?v=15';
+import { renderStudyHome } from './study-home.js?v=16';
 import { variationSceneOptions, variationLessonSearchText } from './variation-scenes.js';
 import { filterVariationLessons, buildLessonLibrary, renderLibraryLessonHeading } from './lesson-library.js';
 import { parseCategorySheet } from './category-sheet.js?v=2';

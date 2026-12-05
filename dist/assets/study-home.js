@@ -71,7 +71,7 @@ function courseCard(course, activeDeck) {
   const progress = progressFor({ ...course, ...course.progress });
   const loaded = course.available !== false;
   return `<button type="button" class="home-course${selected ? ' is-selected' : ''}" data-home-deck="${esc(course.id)}" aria-pressed="${selected}" aria-label="${esc(course.label)}の学習セット、${loaded ? `${number(progress.total)}枚、習得 ${progress.masteredPercent}%` : '読み込み中'}">
-    <span class="home-course-top"><strong class="home-course-label">${esc(course.label)}</strong><span class="home-course-check" aria-hidden="true">${selected ? '✓' : ''}</span></span>
+    <span class="home-course-top"><strong class="home-course-label">${esc(course.label)}</strong><span class="home-course-check" aria-hidden="true">${selected ? '✓' : activeDeck === 'sentence' ? '' : '→'}</span></span>
     <span class="home-course-bottom"><span class="home-course-count">${loaded ? `<strong>${number(progress.total)}</strong> 枚` : '読み込み中…'}</span><span class="home-course-percent">○・◎ <strong>${loaded ? progress.masteredPercent : '—'}%</strong></span></span>
     ${distribution(progress, course.label, true)}
   </button>`;
@@ -130,16 +130,19 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
   const canStart=available && (!extra || additional.total) && (!(conversation || variation) || filteredSets.some(set => progressFor(set).total && set.unpracticed !== false));
   const noUnpracticed=(conversation || variation) && available && filteredSets.some(set => progressFor(set).total) && !canStart;
   const searchLabel=conversation?'場面・使い方メモを検索':`${itemLabel}を検索`;
+  const compact=activeDeck==='sentence';
+  const modeSwitch=`<div class="home-mode-switch" role="group" aria-label="演習モード">${modes.map(item => `<button type="button" data-home-mode="${item.id}" aria-pressed="${selectedMode === item.id}" title="${esc(item.direction)}"><strong lang="ko">${item.label}</strong><span>${esc(item.direction)}</span></button>`).join('')}</div>`;
+  const setsTitle=`<h2 id="home-sets-title"${compact?' class="sr-only"':''} tabindex="-1">${esc(collectionTitle)}<span>の${itemLabel}</span></h2>`;
   const startButton=`<button type="button" class="home-button home-button-primary home-start" ${conversation ? 'title="未演習のシーンをランダムに選んで開始" ' : variation ? 'title="未演習のセットをランダムに選んで開始" ' : ''}data-start-practice${canStart ? '' : ' disabled'}>${conversation?(noUnpracticed?'未演習のシーンはありません':'レッスンを開始する'):variation?(noUnpracticed?'未演習のセットはありません':selectedScene?`${esc(selectedScene.label)}で練習する`:'練習を開始する'):extra?'extraの演習を開始する':'演習を開始する'}</button>`;
-  return `<div class="study-home">
+  return `<div class="study-home${compact?'':' study-home-cards'}">
     <h1 class="sr-only">ホーム</h1>
-    <div class="home-toolbar">
+    ${compact?`<div class="home-toolbar">
       <div class="home-pickers"><details class="home-picker home-course-picker" data-home-picker><summary aria-label="教材を変更、現在 ${esc(selectedCourse?.label||activeDeck)}"><strong>${esc(selectedCourse?.label||activeDeck)}</strong></summary><div class="home-picker-options home-courses" role="group" aria-label="教材を選ぶ">${courses.map(course => courseCard(course, activeDeck)).join('')}</div></details>${collectionPicker}</div>
-      <div class="home-mode-switch" role="group" aria-label="演習モード">${modes.map(item => `<button type="button" data-home-mode="${item.id}" aria-pressed="${selectedMode === item.id}" title="${esc(item.direction)}"><strong lang="ko">${item.label}</strong><span>${esc(item.direction)}</span></button>`).join('')}</div>
-    </div>
+      ${modeSwitch}
+    </div>`:`<div class="home-courses" role="group" aria-label="教材を選ぶ">${courses.map(course => courseCard(course, activeDeck)).join('')}</div>`}
     ${!(variation||conversation)||canResume?`<div class="home-start-actions">${variation||conversation?'':startButton}${canResume ? '<button type="button" class="home-resume" data-resume-study>演習を続ける</button>' : ''}</div>`:''}
     <section class="home-sets" aria-labelledby="home-sets-title">
-      <h2 id="home-sets-title" class="sr-only" tabindex="-1">${esc(collectionTitle)}<span>の${itemLabel}</span></h2>
+      ${compact?setsTitle:`<div class="home-sets-heading">${setsTitle}${modeSwitch}</div>`}
       ${scenes.length?variationSceneControls(scenes,sets.length,group):''}
       ${genres.length?conversationGenreControls(genres,sets.length,group):''}
       ${variation||conversation?`<div class="home-variation-start">${startButton}</div>`:''}

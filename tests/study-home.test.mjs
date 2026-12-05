@@ -11,6 +11,23 @@ const lessons = [
 ];
 const render = fields => renderStudyHome({ courses, activeDeck: 'sentence', conversationProgress, ...fields });
 
+test('kanji and vocabulary retain the visible course cards and original mode placement', () => {
+  const allCourses=[{id:'kanji',label:'한漢',count:649,progress:{counts:{good:6}}},{id:'vocabulary',label:'単語',count:4814},...courses];
+  for(const activeDeck of ['kanji','vocabulary']) {
+    const html=renderStudyHome({courses:allCourses,activeDeck});
+    assert.ok(html.includes('class="study-home study-home-cards"'));
+    assert.ok(!html.includes('data-home-picker'));
+    assert.equal((html.match(/data-home-deck=/gu)||[]).length,3);
+    assert.ok(html.includes('<strong>649</strong> 枚'));
+    assert.ok(html.includes('<strong>4,814</strong> 枚'));
+    assert.ok(html.includes('習得 1%'));
+    assert.ok(html.includes(`data-home-deck="${activeDeck}" aria-pressed="true"`));
+    assert.ok(html.indexOf('class="home-courses"')<html.indexOf('data-start-practice'));
+    assert.ok(html.indexOf('data-start-practice')<html.indexOf('class="home-sets-heading"'));
+    assert.ok(html.indexOf('class="home-sets-heading"')<html.indexOf('data-home-mode="read"'));
+  }
+});
+
 test('sentence collections and courses stay inside closed home pickers', () => {
   const html = render({ extraProgress: { total: 1378 } });
   assert.equal((html.match(/data-home-deck=/gu) || []).length, 1);
