@@ -1,4 +1,4 @@
-import { isVariationSentence } from './sentence-collections.js?v=3';
+import { isVariationSentence } from './sentence-collections.js?v=20261217';
 
 const clean = value => String(value ?? '').normalize('NFC').trim();
 const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });

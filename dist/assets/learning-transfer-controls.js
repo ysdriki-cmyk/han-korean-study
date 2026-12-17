@@ -1,4 +1,4 @@
-import {createLearningTransfer,receiveLearningTransfer,completeLearningTransfer,learningTransferAvailable,normalizeTransferKey,formatTransferKey,makeReceiverToken,transferURL} from './learning-transfer.js';
+import {createLearningTransfer,receiveLearningTransfer,completeLearningTransfer,learningTransferAvailable,normalizeTransferKey,formatTransferKey,makeReceiverToken,transferURL} from './learning-transfer.js?v=20261217';
 
 const RECEIVERS_KEY='han-hanja:transfer-receivers:v1';
 

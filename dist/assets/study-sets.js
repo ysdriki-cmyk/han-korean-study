@@ -2,9 +2,9 @@ import { essentialKanji } from './kanji.js';
 import { categoryLabels } from './sheet-fields.js';
 import { ratingFor } from './assessment.js';
 import { practiceCount } from './practice.js';
-import { sentenceCollectionCards } from './sentence-collections.js?v=3';
-import { buildConversationLessons, conversationLessonCards } from './conversations.js?v=4';
-import { buildVariationLessons, variationLessonCards } from './variations.js?v=2';
+import { sentenceCollectionCards } from './sentence-collections.js?v=20261217';
+import { buildConversationLessons, conversationLessonCards } from './conversations.js?v=20261217';
+import { buildVariationLessons, variationLessonCards } from './variations.js?v=20261217';
 import { variationScenesForLesson } from './variation-scenes.js';
 import { conversationGenre } from './conversation-genres.js';
 
@@ -68,7 +68,7 @@ function normalizeCustomSet(value, deckId) {
   }
   const base = { id: value.id, label, group: value.source === 'sheet' ? 'セット' : 'カスタム', kind: value.kind, deckId, ...metadata };
   if (value.collection != null) {
-    if (deckId !== 'sentence' || !['core','extra','conversation','variation'].includes(value.collection)) return null;
+    if (deckId !== 'sentence' || !['core','extra','conversation','variation','han-review'].includes(value.collection)) return null;
     base.collection=value.collection;
   }
   if (value.kind === 'all' && value.source === 'sheet') {
@@ -107,7 +107,7 @@ export function buildStudySets(deckId, cards, customSets = [], {collection='core
       kind: 'conversation', deckId, collection,
     }));
   }
-  if (deckId === 'sentence' && collection === 'variation') {
+  if (deckId === 'sentence' && ['variation','han-review'].includes(collection)) {
     return buildVariationLessons(source).map(lesson => {
       const scenes=variationScenesForLesson(lesson);
       return {id:lesson.id,sourceId:lesson.sourceId,label:lesson.label,group:lesson.category||scenes[0].label,scenes,
@@ -164,7 +164,7 @@ export function cardsForStudySet(cards, set) {
   if (set.kind === 'conversation' && set.deckId === 'sentence' && set.collection === 'conversation') {
     return conversationLessonCards(source, set.id);
   }
-  if (set.kind === 'variation' && set.deckId === 'sentence' && set.collection === 'variation') {
+  if (set.kind === 'variation' && set.deckId === 'sentence' && ['variation','han-review'].includes(set.collection)) {
     return variationLessonCards(source, set.id);
   }
   if (set.kind === 'sentence' && set.deckId === 'sentence' && set.sourceSet?.deckId === 'vocabulary') {

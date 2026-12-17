@@ -1,11 +1,11 @@
 import { parseCSV } from './core.js';
-import { parseDeck } from './decks.js?v=13';
+import { parseDeck } from './decks.js?v=20261217';
 import { sheetHeader } from './sheet-fields.js';
 import { essentialKanji } from './kanji.js';
 import { examplesFromVocabulary } from './topik.js';
-import { sentencesFromVocabulary } from './sentences.js?v=11';
-import { parseCategorySheet, CATEGORY_SHEET_HEADERS } from './category-sheet.js';
-import { parseVariationContent } from './variation-content.js?v=5';
+import { sentencesFromVocabulary } from './sentences.js?v=20261217';
+import { parseCategorySheet, CATEGORY_SHEET_HEADERS } from './category-sheet.js?v=20261217';
+import { parseVariationContent } from './variation-content.js?v=20261217';
 
 const common = [
   { names: ['韓国語','han','ハングル','korean','ko_word','moments いろいろhello talk'], use: '主な韓国語。쓰기の正解・읽기の問題・読み上げに使用。' },

@@ -17,7 +17,7 @@ export function filterVariationLessons(lessons=[],{group='all',query=''}={}) {
 /** A browsing scope never replaces saved lesson selections or learning IDs. */
 export function buildLessonLibrary({collection,lessons=[],group='all',query='',filters={}}={}) {
   const matching=collection==='conversation'?filterConversationLessons(lessons,{group,query,filters})
-    :collection==='variation'?filterVariationLessons(lessons,{group,query}):[];
+    :['variation','han-review'].includes(collection)?filterVariationLessons(lessons,{group,query}):[];
   const cards=[],lessonByCard=new Map();
   for(const lesson of matching)for(const card of lesson.cards){
     if(lessonByCard.has(card.id))continue;
@@ -28,6 +28,7 @@ export function buildLessonLibrary({collection,lessons=[],group='all',query='',f
 
 export function renderLibraryLessonHeading(lesson,collection) {
   if(!lesson)return '';
-  const action=collection==='variation'?'このセットを練習':'このレッスンを開始';
-  return `<tr class="library-lesson-heading"><th colspan="5"><div><strong>${esc(lesson.label)}</strong><span>${lesson.cards.length}${collection==='variation'?'文':'発話'}</span><button type="button" data-start-set="${esc(lesson.id)}" aria-label="${esc(lesson.label)}${collection==='variation'?'で変形を練習':'のレッスンを開始'}">${action} →</button></div></th></tr>`;
+  const variation=['variation','han-review'].includes(collection);
+  const action=variation?'このセットを練習':'このレッスンを開始';
+  return `<tr class="library-lesson-heading"><th colspan="5"><div><strong>${esc(lesson.label)}</strong><span>${lesson.cards.length}${variation?'文':'発話'}</span><button type="button" data-start-set="${esc(lesson.id)}" aria-label="${esc(lesson.label)}${variation?'で変形を練習':'のレッスンを開始'}">${action} →</button></div></th></tr>`;
 }

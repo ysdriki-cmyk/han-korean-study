@@ -1,5 +1,5 @@
-import {createLearningBackup,parseLearningBackup,stringifyLearningBackup,summarizeLearningBackup,prepareLearningRestore,applyLearningRestore,undoLearningRestore,hasLearningRestoreUndo,MAX_BACKUP_BYTES} from './learning-backup.js';
-import {createLearningTransferControls} from './learning-transfer-controls.js?v=1';
+import {createLearningBackup,parseLearningBackup,stringifyLearningBackup,summarizeLearningBackup,prepareLearningRestore,applyLearningRestore,undoLearningRestore,hasLearningRestoreUndo,MAX_BACKUP_BYTES} from './learning-backup.js?v=20261217';
+import {createLearningTransferControls} from './learning-transfer-controls.js?v=20261217';
 
 /** JSON files stay local. Key transfer uploads encrypted whitelisted data only. */
 export function createLearningBackupControls({storage,onRestored,stopSpeech}) {

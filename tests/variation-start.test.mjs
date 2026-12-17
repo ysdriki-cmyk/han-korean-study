@@ -4,12 +4,14 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { randomVariationLesson, unpracticedVariationLessons } from '../dist/assets/variation-practice.js';
 import { buildVariationLessons } from '../dist/assets/variations.js';
+import { sentenceCollectionCards } from '../dist/assets/sentence-collections.js';
 import { buildStudySets, cardsForStudySet } from '../dist/assets/study-sets.js';
 import { ratingFor, recordAssessment } from '../dist/assets/assessment.js';
 import { getRecord } from '../dist/assets/learning.js';
 import { matchesVariationScene, variationLessonSearchText } from '../dist/assets/variation-scenes.js';
 import { applyBulkRating } from '../dist/assets/bulk-rating.js';
 import { filterVariationLessons } from '../dist/assets/lesson-library.js';
+import { hanReviewCards } from '../dist/assets/han-review.js';
 
 const card=(group,order,category)=>({
   id:`sentence:${group}-${order}`,sourceId:`${group}-${order}`,deckId:'sentence',tags:'#variation',
@@ -97,7 +99,7 @@ function application({query='',group='all',sample=.999,availableIds=null,recordS
     initialCount:0,sessionScope:'all',hintSeeds:new Map(),position:0,revealed:false,writeResult:null,submitted:'',
     answers:new Map(),cardViews:new Map(),advancedPositions:new Set(),
     $:()=>search,
-    buildVariationLessons,cardsForStudySet,unpracticedVariationLessons,matchesVariationScene,variationLessonSearchText,filterVariationLessons,
+    buildVariationLessons,sentenceCollectionCards,cardsForStudySet,unpracticedVariationLessons,matchesVariationScene,variationLessonSearchText,filterVariationLessons,
     availableStudySets:()=>sets,
     rank:item=>ratingFor(item,records,'read'),
     randomVariationLesson:(candidates,options)=>{
@@ -141,6 +143,20 @@ test('the actual start button randomly selects complete unpracticed sets and kee
   assert.equal(app.choices.at(-1).excludeId,'variation:c');
   assert.equal(JSON.stringify(app.context.records),app.before);
   assert.equal(app.spoken,2);
+});
+
+test('han review uses the actual ordered practice handlers without choosing ordinary variation families',()=>{
+  const app=application({sample:.4});
+  const combined=[...cards,...hanReviewCards];
+  app.context.cards=combined;app.context.deckData.set('sentence',{cards:combined});
+  app.context.sentenceCollection='han-review';
+  app.context.availableStudySets=()=>buildStudySets('sentence',combined,[],{collection:'han-review'});
+  app.handlers.startDefaultPractice();
+  assert.ok(app.context.session.length>=5);
+  assert.ok(app.context.session.every(card=>card.tags.includes('#han-review')));
+  assert.equal(app.context.session[0].variation.order,1);
+  assert.equal(app.choices[0].ids.length,33);
+  assert.ok(app.choices[0].ids.every(id=>id.startsWith('variation:han-review-')));
 });
 
 test('the actual start button filters partial attempts by direction while keeping manually rated sets eligible',()=>{

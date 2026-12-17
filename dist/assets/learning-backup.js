@@ -9,7 +9,7 @@ export const LEARNING_STORAGE_KEYS = Object.freeze({
 export const LEARNING_RESTORE_UNDO_KEY = 'han-hanja:learning-restore-undo:v1';
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 const FORMAT = 'han-korean-study-backup', MODES = ['read', 'write'], DECKS = ['kanji', 'vocabulary', 'sentence'];
-const COLLECTIONS = ['core', 'extra', 'conversation', 'variation'];
+const COLLECTIONS = ['core', 'extra', 'conversation', 'variation', 'han-review'];
 const FILTER_FIELDS = ['speechStyle', 'audience', 'priority', 'role', 'speaker', 'wordTag'];
 const RATINGS = new Set(['hard', 'again', 'unsure', 'good', 'solid', 'unseen']);
 const RANK_IDS = new Set(RANKS.map(rank => rank.id));
@@ -169,7 +169,7 @@ function comparablePersonalData(data, previousPreferences = null) {
   const saved = data.studySets;
   const selected = { kanji: prefs.courses.kanji.scope === 'all' ? 'all' : 'essential', vocabulary: 'all', sentence: 'default:all', ...saved?.selected };
   const sentenceCollection = saved?.sentenceCollection ?? 'core';
-  const sentenceSelections = { core: 'default:all', extra: 'all', conversation: '', variation: '', ...saved?.sentenceSelections,
+  const sentenceSelections = { core: 'default:all', extra: 'all', conversation: '', variation: '', 'han-review': '', ...saved?.sentenceSelections,
     [sentenceCollection]: selected.sentence };
   return { learning: { version: 3, records }, preferences: prefs,
     studySets: { version: 1, selected, sentenceCollection, sentenceSelections, conversationFilters: normalizeConversationFilters(saved?.conversationFilters) } };

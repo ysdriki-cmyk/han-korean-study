@@ -1,7 +1,7 @@
 import { normalizeConversationFilters } from './conversation-filters.js?v=3';
 import { matchesVariationScene, variationSceneOptions } from './variation-scenes.js';
 import { conversationGenreOptions } from './conversation-genres.js';
-import { renderSentenceNavigation } from './sentence-navigation.js?v=2';
+import { renderSentenceNavigation } from './sentence-navigation.js?v=20261217';
 
 const STATUSES = Object.freeze([
   { id: 'solid', symbol: '◎', label: '完璧' },
@@ -70,7 +70,7 @@ function courseCard(course, activeDeck) {
   const selected = course.id === activeDeck;
   const progress = progressFor({ ...course, ...course.progress });
   const loaded = course.available !== false;
-  return `<button type="button" class="home-course${selected ? ' is-selected' : ''}" data-home-deck="${esc(course.id)}" aria-pressed="${selected}" aria-label="${esc(course.label)}の学習セット、${loaded ? `${number(progress.total)}枚、習得 ${progress.masteredPercent}%` : '読み込み中'}">
+  return `<button type="button" class="home-course${selected ? ' is-selected' : ''}" ${course.id==='han-review'?'data-sentence-collection="han-review"':`data-home-deck="${esc(course.id)}"`} aria-pressed="${selected}" aria-label="${esc(course.label)}の学習セット、${loaded ? `${number(progress.total)}枚、習得 ${progress.masteredPercent}%` : '読み込み中'}">
     <span class="home-course-top"><strong class="home-course-label">${esc(course.label)}</strong><span class="home-course-check" aria-hidden="true">${selected ? '✓' : activeDeck === 'sentence' ? '' : '→'}</span></span>
     <span class="home-course-bottom"><span class="home-course-count">${loaded ? `<strong>${number(progress.total)}</strong> 枚` : '読み込み中…'}</span><span class="home-course-percent">○・◎ <strong>${loaded ? progress.masteredPercent : '—'}%</strong></span></span>
     ${distribution(progress, course.label, true)}
@@ -104,13 +104,13 @@ function conversationGenreControls(options,total,selected) {
 }
 
 /** Render the home screen. The caller owns state, event handling, and the set builder dialog. */
-export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = null, sets = [], query = '', group = 'all', canResume = false, canCreate = false, sentenceCollection='core', extraProgress={}, conversationProgress={}, variationProgress={}, conversationFilters={}, conversationFilterOptions={}, conversationDetailsOpen=false } = {}) {
-  const selectedCourse = courses.find(course => course.id === activeDeck);
+export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = null, sets = [], query = '', group = 'all', canResume = false, canCreate = false, sentenceCollection='core', extraProgress={}, conversationProgress={}, variationProgress={}, hanReviewProgress={}, conversationFilters={}, conversationFilterOptions={}, conversationDetailsOpen=false } = {}) {
+  const selectedCourse = courses.find(course => course.id === (activeDeck==='sentence' && sentenceCollection==='han-review'?'han-review':activeDeck)) || courses.find(course=>course.id===activeDeck);
   const available = selectedCourse?.available !== false;
   const normalizedQuery = searchValue(query).trim();
   const filteredSets = sets.filter(set => {
     const haystack = activeDeck === 'sentence' && sentenceCollection === 'conversation' && typeof set.searchText === 'string'
-      ? set.searchText : `${set.label ?? ''} ${set.group ?? ''} ${set.searchText ?? ''} ${activeDeck==='sentence'&&sentenceCollection==='variation'?(set.scenes||[]).map(scene=>scene.label).join(' '):''}`;
+      ? set.searchText : `${set.label ?? ''} ${set.group ?? ''} ${set.searchText ?? ''} ${activeDeck==='sentence'&&['variation','han-review'].includes(sentenceCollection)?(set.scenes||[]).map(scene=>scene.label).join(' '):''}`;
     return matchesVariationScene(set,group) && (!normalizedQuery || searchValue(haystack).includes(normalizedQuery));
   });
   const groups = [...new Set([...GROUPS, ...sets.map(set => String(set.group ?? ''))])].filter(Boolean);
@@ -119,13 +119,14 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
   const selectedMode = mode === 'read' || mode === 'write' ? mode : activeDeck === 'kanji' ? 'write' : 'read';
   const extra=activeDeck==='sentence' && sentenceCollection==='extra';
   const conversation=activeDeck==='sentence' && sentenceCollection==='conversation';
-  const variation=activeDeck==='sentence' && sentenceCollection==='variation';
+  const hanReview=activeDeck==='sentence' && sentenceCollection==='han-review';
+  const variation=activeDeck==='sentence' && ['variation','han-review'].includes(sentenceCollection);
   const scenes=variation?variationSceneOptions(sets,group):[];
   const genres=conversation?conversationGenreOptions(sets):[];
   const selectedScene=scenes.find(scene=>scene.id===group);
   const additional=progressFor(extraProgress);
-  const collectionPicker=activeDeck==='sentence'?renderSentenceNavigation({active:sentenceCollection,available,core:selectedCourse?.count,extra:extraProgress.total,conversation:conversationProgress.lessonCount,variation:variationProgress.lessonCount}):'';
-  const collectionTitle=conversation?'conversation':variation?'variation':extra?'extra':selectedCourse?.label ?? (activeDeck === 'vocabulary' ? '単語' : '한漢');
+  const collectionPicker=activeDeck==='sentence'&&!hanReview?renderSentenceNavigation({active:sentenceCollection,available,core:selectedCourse?.count,extra:extraProgress.total,conversation:conversationProgress.lessonCount,variation:variationProgress.lessonCount,hanReview:hanReviewProgress.lessonCount}):'';
+  const collectionTitle=hanReview?'han復習':conversation?'conversation':variation?'variation':extra?'extra':selectedCourse?.label ?? (activeDeck === 'vocabulary' ? '単語' : '한漢');
   const itemLabel=conversation?'レッスン':'セット';
   const canStart=available && (!extra || additional.total) && (!(conversation || variation) || filteredSets.some(set => progressFor(set).total && set.unpracticed !== false));
   const noUnpracticed=(conversation || variation) && available && filteredSets.some(set => progressFor(set).total) && !canStart;
@@ -137,9 +138,10 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
   return `<div class="study-home${compact?'':' study-home-cards'}">
     <h1 class="sr-only">ホーム</h1>
     ${compact?`<div class="home-toolbar">
-      <div class="home-pickers"><details class="home-picker home-course-picker" data-home-picker><summary aria-label="教材を変更、現在 ${esc(selectedCourse?.label||activeDeck)}"><strong>${esc(selectedCourse?.label||activeDeck)}</strong></summary><div class="home-picker-options home-courses" role="group" aria-label="教材を選ぶ">${courses.map(course => courseCard(course, activeDeck)).join('')}</div></details>${collectionPicker}</div>
+      <div class="home-pickers"><details class="home-picker home-course-picker" data-home-picker><summary aria-label="教材を変更、現在 ${esc(selectedCourse?.label||activeDeck)}"><strong>${esc(selectedCourse?.label||activeDeck)}</strong></summary><div class="home-picker-options home-courses" role="group" aria-label="教材を選ぶ">${courses.map(course => courseCard(course, selectedCourse?.id||activeDeck)).join('')}</div></details>${collectionPicker}</div>
       ${modeSwitch}
     </div>`:`<div class="home-courses" role="group" aria-label="教材を選ぶ">${courses.map(course => courseCard(course, activeDeck)).join('')}</div>`}
+    ${hanReview?'<section class="home-review-intro" aria-label="han復習"><div><h2>han復習</h2><p>旅行で使った文を、言い換えて覚える。セットをランダムに選び、元の文から順番に練習できます。</p></div><a href="./data/han-review.csv" download>教材CSV</a></section>':''}
     ${!(variation||conversation)||canResume?`<div class="home-start-actions">${variation||conversation?'':startButton}${canResume ? '<button type="button" class="home-resume" data-resume-study>演習を続ける</button>' : ''}</div>`:''}
     <section class="home-sets" aria-labelledby="home-sets-title">
       ${compact?setsTitle:`<div class="home-sets-heading">${setsTitle}${modeSwitch}</div>`}

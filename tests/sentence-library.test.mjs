@@ -93,7 +93,7 @@ function application(t,{saveSucceeds=true,pageSize=2}={}) {
   const records={[words[0].id]:initial,[words[1].id]:{custom:'other sense'},[later.id]:{assessments:{read:{rating:'good',attempts:4,history:[{correct:true}],dueAt:'2026-12-15T00:00:00Z'}}}};
   const before=JSON.stringify(records);
   context=vm.createContext({$, $$:()=>[],document,DECKS,getDeck,answerFields,createSentenceWordSheet,renderSentenceWords,renderSentenceTranslation2,
-    renderVariationAnswer,renderConversationNotes,buildVariationLessons,buildConversationLessons,buildLessonLibrary,renderLibraryLessonHeading,variationSceneOptions,speechButton,applyBulkRating,practiceSettings,makePracticeSession,esc,badge:rating=>`<span>${rating}</span>`,
+    renderVariationAnswer,renderConversationNotes,buildVariationLessons,sentenceCollectionCards,buildConversationLessons,buildLessonLibrary,renderLibraryLessonHeading,variationSceneOptions,speechButton,applyBulkRating,practiceSettings,makePracticeSession,esc,badge:rating=>`<span>${rating}</span>`,
     activeDeck:'sentence',sentenceCollection:'core',cards:[...sourceCards],deckData:new Map([['sentence',{cards:sourceCards}],['vocabulary',{cards:words}]]),
     records,settings:{mode:'read',libraryDirection:'ko-han',sessionType:'practice',limit:'all',shuffle:false},preferences:{courses:{vocabulary:{mode:'read'}}},
     expandedLibrarySentenceId:'',libraryWordMode:null,sentenceWordMode:null,view:'library',page:0,pageSize,rankFilter:'all',pageCards:[],
@@ -324,3 +324,4 @@ test('a scene library browses multiple lessons and returns to the same home sele
   assert.equal(JSON.stringify(app.context.records),app.before);
   assert.deepEqual(app.writes,[]);
 });
+import { sentenceCollectionCards } from '../dist/assets/sentence-collections.js';

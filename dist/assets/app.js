@@ -1,7 +1,7 @@
-import { DECKS, getDeck, parseDeck, restoreLearningRecords, answerFields } from './decks.js?v=13';
-import { matchSentenceAnswer, linkSentenceWords } from './sentences.js?v=11';
-import { renderSentenceWords, renderSentenceTranslation2 } from './sentence-view.js?v=16';
-import { createSentenceWordSheet } from './sentence-word-sheet.js?v=10';
+import { DECKS, getDeck, parseDeck, restoreLearningRecords, answerFields } from './decks.js?v=20261217';
+import { matchSentenceAnswer, linkSentenceWords } from './sentences.js?v=20261217';
+import { renderSentenceWords, renderSentenceTranslation2 } from './sentence-view.js?v=20261217';
+import { createSentenceWordSheet } from './sentence-word-sheet.js?v=20261217';
 import { matchVocabularyAnswer } from './vocabulary.js';
 import { parseTopikExamples, examplesFromVocabulary } from './topik.js';
 import { readContentSnapshot, writeContentCache } from './content-cache.js?v=2';
@@ -16,24 +16,25 @@ import { applyReviewSchedule, nextReviewFor, mistakeCoolingDown } from './review
 import { icon } from './icons.js?v=3';
 import { createKoreanSpeaker } from './speech.js?v=2';
 import { speechButton } from './speech-view.js';
-import { readingAssessment, speakReadingQuestion } from './reading.js?v=6';
-import { buildStudySets, cardsForStudySet, setProgress, projectSentenceSets } from './study-sets.js?v=11';
-import { sentenceCollectionCards } from './sentence-collections.js?v=3';
-import { enrichConversationCards, buildConversationLessons } from './conversations.js?v=4';
+import { readingAssessment, speakReadingQuestion } from './reading.js?v=20261217';
+import { buildStudySets, cardsForStudySet, setProgress, projectSentenceSets } from './study-sets.js?v=20261217';
+import { sentenceCollectionCards } from './sentence-collections.js?v=20261217';
+import { enrichConversationCards, buildConversationLessons } from './conversations.js?v=20261217';
 import { conversationFilterOptions, normalizeConversationFilters, conversationLessonSearchText, filterConversationLessons, unpracticedConversationLessons, randomConversationLesson } from './conversation-filters.js?v=3';
 import { renderConversationSpeaker, renderConversationPrompt, renderConversationNotes } from './conversation-view.js?v=3';
-import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=2';
+import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=20261217';
 import { randomVariationLesson, unpracticedVariationLessons } from './variation-practice.js?v=2';
-import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=5';
+import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=20261217';
 import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=1';
-import { renderStudyHome } from './study-home.js?v=16';
+import { renderStudyHome } from './study-home.js?v=20261217';
 import { variationSceneOptions, variationLessonSearchText } from './variation-scenes.js';
-import { filterVariationLessons, buildLessonLibrary, renderLibraryLessonHeading } from './lesson-library.js';
-import { parseCategorySheet } from './category-sheet.js?v=2';
+import { filterVariationLessons, buildLessonLibrary, renderLibraryLessonHeading } from './lesson-library.js?v=20261217';
+import { parseCategorySheet } from './category-sheet.js?v=20261217';
 import { parseWordKanjiReferences, findWordKanjiReferences } from './word-kanji.js';
 import { applyBulkRating, undoBulkRating } from './bulk-rating.js';
-import { createLearningBackupControls } from './learning-backup-controls.js?v=2';
-import { takeLearningTransferLink } from './learning-transfer-controls.js?v=1';
+import { createLearningBackupControls } from './learning-backup-controls.js?v=20261217';
+import { takeLearningTransferLink } from './learning-transfer-controls.js?v=20261217';
+import { hanReviewCards } from './han-review.js?v=20261217';
 
 const pendingTransferKey=takeLearningTransferLink();
 
@@ -55,7 +56,7 @@ const pageSize = 30;
 let cards = [], records = Object.create(null), view = 'home', activeDeck = 'kanji';
 let selectedSetIds = { kanji: 'essential', vocabulary: 'all', sentence: 'default:all' }, sheetSets = [], categorySheetText = '', sheetSetsLoaded = false;
 let homeQuery = '', homeGroup = 'all', homeSearchTimer;
-let sentenceCollection='core', sentenceSelections={core:'default:all',extra:'all',conversation:'',variation:''};
+let sentenceCollection='core', sentenceSelections={core:'default:all',extra:'all',conversation:'',variation:'','han-review':''};
 let conversationFilters = {}, conversationDetailsOpen = false, lastConversationLessonId = '';
 let lastVariationLessonId = '';
 let variationData = null;
@@ -195,9 +196,12 @@ function libraryGroupData() {
 }
 function libraryCards() { return libraryGroupData()?.cards || studyCards(); }
 function inConversation() { return activeDeck === 'sentence' && sentenceCollection === 'conversation'; }
-function inVariation() { return activeDeck === 'sentence' && sentenceCollection === 'variation'; }
+function inVariation() { return activeDeck === 'sentence' && ['variation','han-review'].includes(sentenceCollection); }
 function inOrderedLesson() { return inConversation() || inVariation(); }
-function allVariationLessons() { return buildVariationLessons(deckData.get('sentence')?.cards || []); }
+function allVariationLessons(collection=sentenceCollection==='han-review'?'han-review':'variation') {
+  return buildVariationLessons(sentenceCollectionCards(deckData.get('sentence')?.cards || [],collection));
+}
+function sentenceCollectionTitle() { return sentenceCollection==='han-review'?'han復習':sentenceCollection; }
 function variationSearchText(lesson) {
   return variationLessonSearchText(lesson);
 }
@@ -228,14 +232,16 @@ function nextConversationSet() {
 }
 function scopedSettings(candidate = settings) { return { ...candidate, scope: 'all' }; }
 function renderHome() {
-  const lessons = allConversationLessons(), variations = allVariationLessons();
-  const lessonById = new Map([...lessons,...variations].map(lesson => [lesson.id, lesson]));
+  const lessons = allConversationLessons(), variations = allVariationLessons('variation'), reviewLessons=allVariationLessons('han-review');
+  const lessonById = new Map([...lessons,...variations,...reviewLessons].map(lesson => [lesson.id, lesson]));
   const matchingIds = inConversation() ? new Set(filterConversationLessons(lessons, { filters: conversationFilters }).map(lesson => lesson.id)) : null;
   const courses = ['kanji','vocabulary','sentence'].map(id => {
     const raw = deckData.get(id)?.cards || [];
     const source = id==='sentence' ? sentenceCollectionCards(raw,'core') : raw;
     return { id, label: id === 'kanji' ? '한漢' : getDeck(id).label, count: source.length, available: deckData.has(id), progress: setProgress(source, records, settings.mode) };
   });
+  const reviewCards=sentenceCollectionCards(deckData.get('sentence')?.cards || [],'han-review');
+  courses.push({id:'han-review',label:'han復習',count:reviewCards.length,available:deckData.has('sentence'),progress:setProgress(reviewCards,records,settings.mode)});
   const sets = availableStudySets().filter(set => !matchingIds || matchingIds.has(set.id)).map(set => {
     const lesson = lessonById.get(set.id);
     const members = inOrderedLesson() ? lesson?.cards || [] : cardsForStudySet(cards, set);
@@ -247,10 +253,11 @@ function renderHome() {
   const conversationCards = sentenceCollectionCards(deckData.get('sentence')?.cards || [], 'conversation');
   const conversationProgress = { ...setProgress(conversationCards, records, settings.mode), lessonCount: lessons.length };
   const variationProgress = { ...setProgress(sentenceCollectionCards(deckData.get('sentence')?.cards || [], 'variation'), records, settings.mode), lessonCount: variations.length };
-  $('#home-view').innerHTML = renderStudyHome({ courses, activeDeck, mode: settings.mode, sets, query: homeQuery, group: homeGroup, sentenceCollection, extraProgress, conversationProgress, variationProgress, conversationFilters, conversationFilterOptions: conversationFilterOptions(lessons), conversationDetailsOpen, canResume: !!(answers.size || submitted) && position < session.length });
+  const hanReviewProgress = {...setProgress(sentenceCollectionCards(deckData.get('sentence')?.cards || [],'han-review'),records,settings.mode),lessonCount:reviewLessons.length};
+  $('#home-view').innerHTML = renderStudyHome({ courses, activeDeck, mode: settings.mode, sets, query: homeQuery, group: homeGroup, sentenceCollection, extraProgress, conversationProgress, variationProgress, hanReviewProgress, conversationFilters, conversationFilterOptions: conversationFilterOptions(lessons), conversationDetailsOpen, canResume: !!(answers.size || submitted) && position < session.length });
 }
 function switchSentenceCollection(next) {
-  if (!['core','extra','conversation','variation'].includes(next) || next===sentenceCollection) return;
+  if (!['core','extra','conversation','variation','han-review'].includes(next) || next===sentenceCollection) return;
   sentenceSelections[sentenceCollection]=selectedSetIds.sentence;
   sentenceCollection=next;
   libraryScope=null;
@@ -260,7 +267,7 @@ function switchSentenceCollection(next) {
   syncSettingsForm(); startSession(); renderLibrary(); savePreferences();
 }
 function openSentenceCollection(next) {
-  if(!['core','extra','conversation','variation'].includes(next)||!deckData.has('sentence'))return;
+  if(!['core','extra','conversation','variation','han-review'].includes(next)||!deckData.has('sentence'))return;
   libraryScope=null;
   setView('home');
   switchDeck('sentence');switchSentenceCollection(next);
@@ -333,10 +340,10 @@ function updateCourseChrome() {
   const deck = getDeck(activeDeck), target = deck.answerLabel;
   $('#open-global-settings').disabled = !loaded;
   $('#library-back').textContent=inConversation()?'← レッスン選択に戻る':'← セット選択に戻る';
-  $('.brand strong').textContent = view === 'home' ? '한と漢' : inOrderedLesson() ? sentenceCollection : activeDeck === 'kanji' ? '한漢' : deck.label;
+  $('.brand strong').textContent = view === 'home' ? '한と漢' : inOrderedLesson() ? sentenceCollectionTitle() : activeDeck === 'kanji' ? '한漢' : deck.label;
   $$('[data-practice-type]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.practiceType === settings.sessionType)));
   $$('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === settings.mode)));
-  $('#settings-course-label').textContent = inOrderedLesson() ? sentenceCollection : activeDeck === 'kanji' ? '한漢' : deck.label;
+  $('#settings-course-label').textContent = inOrderedLesson() ? sentenceCollectionTitle() : activeDeck === 'kanji' ? '한漢' : deck.label;
   $('.practice-type-switch').hidden = inOrderedLesson();
   $('#read-mode-label').innerHTML = activeDeck === 'sentence' ? '읽기<span class="mode-direction">（한→日）</span>' : activeDeck === 'vocabulary' ? '읽기<span class="mode-direction">（단어→単語）</span>' : '읽기（한→漢）';
   $('#write-mode-label').innerHTML = activeDeck === 'sentence' ? '쓰기<span class="mode-direction">（日→한）</span>' : activeDeck === 'vocabulary' ? '쓰기<span class="mode-direction">（単語→단어）</span>' : '쓰기（漢→한）';
@@ -344,15 +351,15 @@ function updateCourseChrome() {
   const searchText = activeDeck === 'sentence' ? '例文・単語を検索' : activeDeck === 'vocabulary' ? '韓国語・日本語・英語を検索' : 'ハングル・漢字・意味を検索';
   $('#library-search').placeholder = searchText; $('#library-search').setAttribute('aria-label', searchText);
   $('.study-set-context').hidden = inConversation();
-  $('#active-set-label').textContent = inConversation() ? '' : `${activeDeck==='sentence' && sentenceCollection!=='core'?`${sentenceCollection} · `:''}${activeStudySet()?.label || 'セット未選択'}`;
-  document.title = view === 'home' ? '한と漢 — ホーム' : `한と漢 — ${inOrderedLesson() ? sentenceCollection : activeDeck === 'kanji' ? '한漢' : getDeck(activeDeck).label}`;
+  $('#active-set-label').textContent = inConversation() ? '' : `${activeDeck==='sentence' && sentenceCollection!=='core'?`${sentenceCollectionTitle()} · `:''}${activeStudySet()?.label || 'セット未選択'}`;
+  document.title = view === 'home' ? '한と漢 — ホーム' : `한と漢 — ${inOrderedLesson() ? sentenceCollectionTitle() : activeDeck === 'kanji' ? '한漢' : getDeck(activeDeck).label}`;
 }
 function renderOverview() {
   const members = studyCards(), totals = counts(), mastered = totals.good + totals.solid;
   const libraryMembers=libraryCards(),libraryTotals=counts(libraryMembers),groupData=libraryGroupData();
   $('#nav-count').textContent = members.length.toLocaleString('ja-JP');
   $('#library-total').textContent = libraryMembers.length.toLocaleString('ja-JP');
-  $('#library-title').textContent = groupData?`${sentenceCollection} · ${libraryScope.label}の例文`:`${activeDeck==='sentence' && sentenceCollection!=='core'?`${sentenceCollection} · `:''}${activeStudySet()?.label || 'カード一覧'}`;
+  $('#library-title').textContent = groupData?`${sentenceCollectionTitle()} · ${libraryScope.label}の例文`:`${activeDeck==='sentence' && sentenceCollection!=='core'?`${sentenceCollectionTitle()} · `:''}${activeStudySet()?.label || 'カード一覧'}`;
   $('#library-scope-summary').hidden=!groupData;
   $('#library-scope-summary').textContent=groupData?`${groupData.lessons.length}${inConversation()?'レッスン':'セット'}の例文をまとめて表示しています。`:'';
   $('#settled-count').textContent = mastered.toLocaleString('ja-JP');
@@ -395,7 +402,7 @@ function renderSettings() {
   $('#settings-limit-section').hidden = lesson;
   $('#settings-order-section').hidden = lesson;
   $('#conversation-settings-note').hidden = !inOrderedLesson();
-  $('#conversation-settings-note').textContent = inVariation() ? 'variationは元の文から順番に、1セットずつ練習します。評価・枚数・復習待ちで途中の文を省きません。' : 'conversationは会話順に、1レッスンずつ進みます。';
+  $('#conversation-settings-note').textContent = inVariation() ? `${sentenceCollectionTitle()}は元の文から順番に、1セットずつ練習します。評価・枚数・復習待ちで途中の文を省きません。` : 'conversationは会話順に、1レッスンずつ進みます。';
   $('#settings-review-days').innerHTML = choiceButtons('reviewDays', [[1,'24時間'],[7,'7日'],[30,'30日'],[0,'履歴すべて']]);
   const presets = [{id:'default', label:'未演習・❌以下', ratings:['hard','again','unseen']}, {id:'all', label:'すべて', ratings:STATUSES.map(item => item.id)}, {id:'weak', label:'苦手を集中', ratings:['hard','again','unsure']}, {id:'new', label:'未演習から', ratings:['unseen']}];
   $('#settings-presets').innerHTML = presets.map(item => `<button type="button" class="preset-button" data-preset="${item.id}" aria-pressed="${!draftSettings.recentMistakesDays && !draftSettings.excludeRecentDays && item.ratings.length === draftSettings.ratings.length && item.ratings.every(id => draftSettings.ratings.includes(id))}">${item.label}</button>`).join('');
@@ -726,9 +733,9 @@ function updateWordKanjiReferences() {
 }
 function updateSentenceDeck() {
   const sentence=deckData.get('sentence');
-  if (!sentence && !variationData) return;
+  if (!sentence && !variationData && !hanReviewCards.length) return;
   const rawCards=sentence?.rawCards || sentence?.cards || [];
-  const linked=linkSentenceWords(enrichConversationCards(combineSentenceSources(rawCards,variationData?.cards || [])),deckData.get('vocabulary')?.cards || []);
+  const linked=linkSentenceWords(enrichConversationCards(combineSentenceSources(rawCards,[...(variationData?.cards || []),...hanReviewCards])),deckData.get('vocabulary')?.cards || []);
   deckData.set('sentence',{source:'unavailable',text:'',...sentence,rawCards,cards:linked.cards,referenceWarnings:linked.warnings});
   if (activeDeck === 'sentence') cards=linked.cards;
 }
@@ -755,13 +762,13 @@ function restorePersonalPreferences() {
   preferences = restorePracticePreferences(readJSON(PREF_KEY, null), readJSON('han-hanja:preferences:v3', null));
   activeDeck = getDeck(preferences.deckId || config.defaultDeck).id; settings = practiceSettings(preferences.courses[activeDeck], activeDeck);
   selectedSetIds={kanji:preferences.courses.kanji?.scope==='all'?'all':'essential',vocabulary:'all',sentence:'default:all'};
-  sentenceCollection='core';sentenceSelections={core:'default:all',extra:'all',conversation:'',variation:''};
+  sentenceCollection='core';sentenceSelections={core:'default:all',extra:'all',conversation:'',variation:'','han-review':''};
   conversationFilters={};conversationDetailsOpen=false;
   const setPreferences=readJSON(SET_PREF_KEY,null);
   if(setPreferences?.version===1 && setPreferences.selected && typeof setPreferences.selected==='object') {
     for(const id of ['kanji','vocabulary','sentence'])if(typeof setPreferences.selected[id]==='string')selectedSetIds[id]=setPreferences.selected[id];
-    if(['extra','conversation','variation'].includes(setPreferences.sentenceCollection))sentenceCollection=setPreferences.sentenceCollection;
-    for(const collection of ['core','extra','conversation','variation'])if(typeof setPreferences.sentenceSelections?.[collection]==='string')sentenceSelections[collection]=setPreferences.sentenceSelections[collection];
+    if(['extra','conversation','variation','han-review'].includes(setPreferences.sentenceCollection))sentenceCollection=setPreferences.sentenceCollection;
+    for(const collection of ['core','extra','conversation','variation','han-review'])if(typeof setPreferences.sentenceSelections?.[collection]==='string')sentenceSelections[collection]=setPreferences.sentenceSelections[collection];
     conversationFilters=normalizeConversationFilters(setPreferences.conversationFilters);
     conversationDetailsOpen=Object.values(conversationFilters).some(Boolean);
   }
@@ -902,7 +909,7 @@ async function refreshRemote() {
     const sentenceCandidate = candidates.get('sentence') || sourceContent('sentence');
     const variationCandidate = candidates.get('variation') || variationData;
     let sourceConflict = null;
-    try { combineSentenceSources(sentenceCandidate?.rawCards || sentenceCandidate?.cards || [], variationCandidate?.cards || []); }
+    try { combineSentenceSources(sentenceCandidate?.rawCards || sentenceCandidate?.cards || [], [...(variationCandidate?.cards || []),...hanReviewCards]); }
     catch (error) { sourceConflict = error; }
     let changed = false, referencesChanged = false;
     results.forEach((response, index) => {

@@ -1,4 +1,4 @@
-import { resolveSentenceWords } from './sentences.js?v=11';
+import { resolveSentenceWords } from './sentences.js?v=20261217';
 
 const clean=value=>String(value??'').normalize('NFC').trim();
 const sentenceKey=value=>clean(value).normalize('NFKC').replace(/\s+/gu,'').replace(/[。.!！?？]+$/u,'');

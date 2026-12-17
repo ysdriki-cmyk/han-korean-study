@@ -1,5 +1,5 @@
 import { parseCSV } from './core.js';
-import { normalizeCustomSets } from './study-sets.js';
+import { normalizeCustomSets } from './study-sets.js?v=20261217';
 
 export const CATEGORY_SHEET_HEADERS = Object.freeze(['category_id', 'カテゴリ名', '教材', '対象列', '条件', '値', '条件の結合', '表示順']);
 export const CATEGORY_SHEET_OPERATORS = Object.freeze([

@@ -1,6 +1,6 @@
-import { normalizeSentences } from './sentences.js?v=11';
-import { namespaceCards } from './decks.js?v=13';
-import { isVariationSentence } from './sentence-collections.js?v=3';
+import { normalizeSentences } from './sentences.js?v=20261217';
+import { namespaceCards } from './decks.js?v=20261217';
+import { isVariationSentence } from './sentence-collections.js?v=20261217';
 
 /** A dedicated sheet supplies membership; IDs and optional genre cells do not. */
 export function parseVariationContent(text) {

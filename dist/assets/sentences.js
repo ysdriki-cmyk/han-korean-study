@@ -1,8 +1,8 @@
 import { normalizeVocabulary, acceptedVocabularyAnswers } from './vocabulary.js';
 import { parseCSV } from './core.js';
 import { categoryLabels, sheetHeader } from './sheet-fields.js';
-import { normalizeConversationMetadata } from './conversations.js?v=4';
-import { normalizeVariationMetadata } from './variations.js?v=2';
+import { normalizeConversationMetadata } from './conversations.js?v=20261217';
+import { normalizeVariationMetadata } from './variations.js?v=20261217';
 
 const clean = value => String(value ?? '').normalize('NFC').trim();
 const contentHeaders = new Set([

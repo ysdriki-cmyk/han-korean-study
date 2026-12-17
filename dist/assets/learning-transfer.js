@@ -1,4 +1,4 @@
-import { MAX_BACKUP_BYTES, parseLearningBackup, stringifyLearningBackup } from './learning-backup.js';
+import { MAX_BACKUP_BYTES, parseLearningBackup, stringifyLearningBackup } from './learning-backup.js?v=20261217';
 
 const ENDPOINT = '/api/learning-transfer';
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';

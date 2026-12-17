@@ -1,10 +1,10 @@
-import { DECKS, parseDeck } from './decks.js?v=13';
-import { inspectContent, inspectCategoryContent, summarizeLearning } from './admin-data.js?v=13';
+import { DECKS, parseDeck } from './decks.js?v=20261217';
+import { inspectContent, inspectCategoryContent, summarizeLearning } from './admin-data.js?v=20261217';
 import { readContentSnapshot } from './content-cache.js?v=2';
 import { readContentDiagnostics, DIAGNOSTICS_KEY } from './content-diagnostics.js?v=4';
-import { learningTransferAvailable } from './learning-transfer.js';
+import { learningTransferAvailable } from './learning-transfer.js?v=20261217';
 import { nextReviewFor } from './review.js?v=4';
-import { sentenceWordIssues } from './sentences.js?v=11';
+import { sentenceWordIssues } from './sentences.js?v=20261217';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
