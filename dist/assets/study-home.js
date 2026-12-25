@@ -1,5 +1,5 @@
 import { normalizeConversationFilters } from './conversation-filters.js?v=3';
-import { matchesVariationScene, variationSceneOptions } from './variation-scenes.js';
+import { matchesVariationScene, variationSceneOptions } from './variation-scenes.js?v=20261225-2';
 import { conversationGenreOptions } from './conversation-genres.js';
 import { renderSentenceNavigation } from './sentence-navigation.js?v=20261217';
 
@@ -104,7 +104,7 @@ function conversationGenreControls(options,total,selected) {
 }
 
 /** Render the home screen. The caller owns state, event handling, and the set builder dialog. */
-export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = null, sets = [], query = '', group = 'all', canResume = false, canCreate = false, sentenceCollection='core', extraProgress={}, conversationProgress={}, variationProgress={}, hanReviewProgress={}, conversationFilters={}, conversationFilterOptions={}, conversationDetailsOpen=false } = {}) {
+export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = null, sets = [], query = '', group = 'all', canResume = false, canCreate = false, sentenceCollection='core', extraProgress={}, conversationProgress={}, variationProgress={}, hanReviewProgress={}, numberProgress={}, conversationFilters={}, conversationFilterOptions={}, conversationDetailsOpen=false } = {}) {
   const selectedCourse = courses.find(course => course.id === (activeDeck==='sentence' && sentenceCollection==='han-review'?'han-review':activeDeck)) || courses.find(course=>course.id===activeDeck);
   const available = selectedCourse?.available !== false;
   const normalizedQuery = searchValue(query).trim();
@@ -137,6 +137,8 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
   const startButton=`<button type="button" class="home-button home-button-primary home-start" ${conversation ? 'title="未演習のシーンをランダムに選んで開始" ' : variation ? 'title="未演習のセットをランダムに選んで開始" ' : ''}data-start-practice${canStart ? '' : ' disabled'}>${conversation?(noUnpracticed?'未演習のシーンはありません':'レッスンを開始する'):variation?(noUnpracticed?'未演習のセットはありません':selectedScene?`${esc(selectedScene.label)}で練習する`:'練習を開始する'):extra?'extraの演習を開始する':'演習を開始する'}</button>`;
   const randomCount=progressFor(hanReviewProgress).total || selectedCourse?.count || 0;
   const reviewStart=hanReview?`<div>${startButton}<p>未演習のセットを選び、元の文から順番に</p></div><div><button type="button" class="home-button home-button-secondary home-start" data-start-random-review${available && randomCount ? '' : ' disabled'}>全文章をランダムで練習</button><p>全${number(randomCount)}文・練習済みも含めてシャッフル</p></div>`:'';
+  const numbers=progressFor(numberProgress);
+  const numberCourse=activeDeck==='sentence' && sentenceCollection==='variation' && numbers.total ? `<section class="home-number-course" aria-label="数字特訓"><div><h2>数字特訓 <span>${number(numberProgress.lessonCount)}セット・${number(numbers.total)}文</span></h2><p>時刻・金額・距離・年齢から、注文数・日付・電話番号まで。数字をハングルで答えよう。</p></div><div class="home-number-actions"><button type="button" class="home-button home-button-secondary" data-open-number-course aria-pressed="${group==='scene:numbers'}">セットを選ぶ</button><button type="button" class="home-button home-button-primary" data-start-random-numbers${available?'':' disabled'}>ランダム演習</button><button type="button" class="home-button home-button-secondary" data-list-group="scene:numbers">一覧</button><a href="./data/number-course.csv" download>教材CSV</a></div></section>`:'';
   return `<div class="study-home${compact?'':' study-home-cards'}">
     <h1 class="sr-only">ホーム</h1>
     ${compact?`<div class="home-toolbar">
@@ -144,6 +146,7 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
       ${modeSwitch}
     </div>`:`<div class="home-courses" role="group" aria-label="教材を選ぶ">${courses.map(course => courseCard(course, activeDeck)).join('')}</div>`}
     ${hanReview?'<section class="home-review-intro" aria-label="han復習"><div><h2>han復習</h2><p>旅行で使った文を、言い換えて覚える。セット順でも、全文章を混ぜても練習できます。</p></div><a href="./data/han-review.csv" download>教材CSV</a></section>':''}
+    ${numberCourse}
     ${!(variation||conversation)||canResume?`<div class="home-start-actions">${variation||conversation?'':startButton}${canResume ? '<button type="button" class="home-resume" data-resume-study>演習を続ける</button>' : ''}</div>`:''}
     <section class="home-sets" aria-labelledby="home-sets-title">
       ${compact?setsTitle:`<div class="home-sets-heading">${setsTitle}${modeSwitch}</div>`}

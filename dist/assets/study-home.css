@@ -295,6 +295,14 @@ body[data-view=home] .workspace-controls { display: none; }
 .home-review-intro h2{font-size:1.15rem;margin:0 0 6px;color:#294b70}
 .home-review-intro p{margin:0;color:#52647b;font-size:.9rem;line-height:1.7}
 .home-review-intro a{flex-shrink:0;color:#2864b5;font-size:.85rem;text-underline-offset:3px}
+.home-number-course{margin:12px 0 20px;padding:18px 20px;background:#f1f7ff;border:1px solid #ccdef7;border-radius:16px}
+.home-number-course h2{margin:0 0 8px;color:#294b70;font-size:18px}
+.home-number-course h2 span{display:inline-block;margin-left:10px;color:#617b9b;font-size:12px;font-weight:400}
+.home-number-course p{margin:0;color:#52647b;font-size:13px;line-height:1.8}
+.home-number-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+.home-number-actions .home-button{min-height:44px;padding:10px 18px}
+.home-number-actions a{color:#2864b5;font-size:12px;text-underline-offset:3px;margin-left:auto}
+@media(max-width:600px){.home-number-course{padding:16px}.home-number-actions .home-button{flex:1;padding:10px 8px}.home-number-actions a{margin-left:0}.home-number-course h2 span{margin-left:6px}}
 .study-home-cards .home-courses{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:760px){.study-home-cards .home-courses{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.home-review-intro{align-items:flex-start;flex-direction:column;gap:10px;padding:16px}}

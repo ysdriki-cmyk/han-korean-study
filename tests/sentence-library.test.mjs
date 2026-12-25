@@ -113,7 +113,7 @@ function application(t,{saveSucceeds=true,pageSize=2}={}) {
   context.pool=()=>context.cards;
   context.activeStudySet=()=>({kind:'all'});
   context.availableStudySets=()=>buildStudySets('sentence',context.deckData.get('sentence').cards,[],{collection:context.sentenceCollection});
-  const names=['inConversation','inVariation','inRandomHanReview','inOrderedLesson','allVariationLessons','allConversationLessons','libraryGroupData','libraryCards','openGroupLibrary','returnToLessonHome','librarySentenceCard','sentenceWordContext','sentenceWordRoot',
+  const names=['inConversation','inVariation','inRandomHanReview','inRandomNumbers','inRandomVariation','inOrderedLesson','allVariationLessons','allConversationLessons','libraryGroupData','libraryCards','openGroupLibrary','returnToLessonHome','librarySentenceCard','sentenceWordContext','sentenceWordRoot',
     'refreshSentenceWordList','clearLibrarySentence','toggleLibrarySentence','renderLibrarySentenceDetails','renderLibrary','updateSelection',
     'setView','startSession','switchDeck','switchMode','filteredLibrary'];
   const start=appSource.indexOf('const sentenceWordSheet=createSentenceWordSheet('),end=appSource.indexOf('\n});',start);

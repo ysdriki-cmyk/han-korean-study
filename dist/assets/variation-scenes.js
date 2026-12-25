@@ -3,6 +3,7 @@ import { categoryLabels } from './sheet-fields.js';
 const clean=value=>String(value??'').normalize('NFC').trim();
 const identity=value=>clean(value).normalize('NFKC').toLocaleLowerCase('ja-JP');
 const SCENES=Object.freeze([
+  {id:'scene:numbers',label:'数字特訓',aliases:['数字特訓']},
   {id:'scene:friends',label:'友達との会話',aliases:['友達との会話','友達','友人','知人','日常','近況','あいさつ','挨拶','週末','休日','予定','会う','感想','比較','かわいい','気持ち','好み','friends','daily','chat']},
   {id:'scene:shopping',label:'買い物',aliases:['買い物','買い物での会話','ショッピング','服','支払い','カード','現金','お釣り','値段','レシート','会計','shopping','shop','payment']},
   {id:'scene:food',label:'カフェ・食事',aliases:['カフェ・食事','カフェ','食事','飲食店','飲食','料理','飲み物','グルメ','food','cafe','restaurant']},
@@ -32,7 +33,7 @@ export function variationScenesForLesson(lesson={}) {
     for(const label of categoryLabels(card.tags)){
       const scene=aliases.get(identity(label));if(scene)add(scene);
     }
-    if(/友達|友人|知人|知り合い|同年代/u.test(clean(card.variation?.audience)))add(SCENES[0]);
+    if(/友達|友人|知人|知り合い|同年代/u.test(clean(card.variation?.audience)))add(SCENES.find(scene=>scene.id==='scene:friends'));
   }
   return found.size?[...found.values()].sort((a,b)=>sceneOrder(a.id)-sceneOrder(b.id)||compare(a.label,b.label)):[publicScene(SCENES.at(-1))];
 }

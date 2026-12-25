@@ -1,5 +1,5 @@
 import { filterConversationLessons } from './conversation-filters.js?v=3';
-import { matchesVariationScene, variationScenesForLesson, variationLessonSearchText } from './variation-scenes.js';
+import { matchesVariationScene, variationScenesForLesson, variationLessonSearchText } from './variation-scenes.js?v=20261225-2';
 
 const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('ja-JP');
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));

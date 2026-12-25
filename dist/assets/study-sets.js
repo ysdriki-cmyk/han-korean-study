@@ -5,7 +5,7 @@ import { practiceCount } from './practice.js';
 import { sentenceCollectionCards } from './sentence-collections.js?v=20261217';
 import { buildConversationLessons, conversationLessonCards } from './conversations.js?v=20261217';
 import { buildVariationLessons, variationLessonCards } from './variations.js?v=20261217';
-import { variationScenesForLesson } from './variation-scenes.js';
+import { variationScenesForLesson } from './variation-scenes.js?v=20261225-2';
 import { conversationGenre } from './conversation-genres.js';
 
 const DECKS = new Set(['kanji', 'vocabulary', 'sentence']);
