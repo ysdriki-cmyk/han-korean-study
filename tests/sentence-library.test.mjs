@@ -97,7 +97,7 @@ function application(t,{saveSucceeds=true,pageSize=2}={}) {
     activeDeck:'sentence',sentenceCollection:'core',cards:[...sourceCards],deckData:new Map([['sentence',{cards:sourceCards}],['vocabulary',{cards:words}]]),
     records,settings:{mode:'read',libraryDirection:'ko-han',sessionType:'practice',limit:'all',shuffle:false},preferences:{courses:{vocabulary:{mode:'read'}}},
     expandedLibrarySentenceId:'',libraryWordMode:null,sentenceWordMode:null,view:'library',page:0,pageSize,rankFilter:'all',pageCards:[],
-    selected:new Set(),revealedRows:new Set(),lastBulkRatingEdit:null,loaded:true,libraryScope:null,homeScrollPosition:0,
+    selected:new Set(),revealedRows:new Set(),lastBulkRatingEdit:null,loaded:true,libraryScope:null,homeScrollPosition:0,selectedSetIds:{sentence:'default:all'},
     session:[sentence('stale','가요.','行きます。')],sessionLesson:{baseCard:{han:'WRONG SESSION BASE'}},position:0,revealed:true,
     composing:false,compositionEndedAt:0,sessionCards:[],initialCount:0,sessionScope:'all',hintSeeds:new Map(),writeResult:null,submitted:'',
     answers:new Map(),cardViews:new Map(),advancedPositions:new Set(),homeQuery:'',homeGroup:'all',conversationFilters:{},homeSearchTimer:null,clearTimeout(){},toast(){},
@@ -113,7 +113,7 @@ function application(t,{saveSucceeds=true,pageSize=2}={}) {
   context.pool=()=>context.cards;
   context.activeStudySet=()=>({kind:'all'});
   context.availableStudySets=()=>buildStudySets('sentence',context.deckData.get('sentence').cards,[],{collection:context.sentenceCollection});
-  const names=['inConversation','inVariation','inRandomHanReview','inRandomNumbers','inRandomVariation','inOrderedLesson','allVariationLessons','allConversationLessons','libraryGroupData','libraryCards','openGroupLibrary','returnToLessonHome','librarySentenceCard','sentenceWordContext','sentenceWordRoot',
+  const names=['inConversation','inVariation','inRandomHanReview','inRandomNumbers','inAllRandomPractice','inRandomVariation','inOrderedLesson','allVariationLessons','allConversationLessons','libraryGroupData','libraryCards','openGroupLibrary','returnToLessonHome','librarySentenceCard','sentenceWordContext','sentenceWordRoot',
     'refreshSentenceWordList','clearLibrarySentence','toggleLibrarySentence','renderLibrarySentenceDetails','renderLibrary','updateSelection',
     'setView','startSession','switchDeck','switchMode','filteredLibrary'];
   const start=appSource.indexOf('const sentenceWordSheet=createSentenceWordSheet('),end=appSource.indexOf('\n});',start);

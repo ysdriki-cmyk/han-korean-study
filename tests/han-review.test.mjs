@@ -49,8 +49,8 @@ test('han review scenes aggregate complete families and the course has an entry 
   assert.ok(html.includes('han復習'));
   assert.ok(html.includes('data-sentence-collection="han-review" aria-pressed="true"'));
   assert.ok(html.includes('data-start-practice>練習を開始する'));
-  assert.ok(html.includes('data-start-random-review>全文章をランダムで練習'));
-  assert.ok(html.includes('全197文・練習済みも含めてシャッフル'));
+  assert.ok(html.includes('data-start-all-random>全部シャッフルで演習'));
+  assert.ok(html.includes('han復習の全197文・セットを混ぜて出題'));
   assert.ok(html.includes('data-list-group="scene:food"'));
   assert.ok(html.includes('./data/han-review.csv'));
   assert.ok(!html.includes('data-conversation-details'));
@@ -61,9 +61,9 @@ test('whole-course random remains available when a scene has no unpracticed sets
   const sets=buildStudySets('sentence',hanReviewCards,[],{collection:'han-review'}).map(set=>({...set,total:6,unpracticed:false}));
   const html=renderStudyHome({courses,sets,activeDeck:'sentence',sentenceCollection:'han-review',query:'no match',group:'scene:food'});
   assert.ok(html.includes('data-start-practice disabled'));
-  assert.ok(html.includes('data-start-random-review>全文章をランダムで練習'));
+  assert.ok(html.includes('data-start-all-random>全部シャッフルで演習'));
   const empty=renderStudyHome({courses:[{id:'han-review',count:0}],activeDeck:'sentence',sentenceCollection:'han-review'});
-  assert.ok(empty.includes('data-start-random-review disabled'));
+  assert.ok(empty.includes('data-start-all-random disabled'));
   for(const collection of ['core','extra','variation','conversation']) {
     assert.ok(!renderStudyHome({courses,sets,activeDeck:'sentence',sentenceCollection:collection}).includes('data-start-random-review'));
   }

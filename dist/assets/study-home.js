@@ -104,7 +104,7 @@ function conversationGenreControls(options,total,selected) {
 }
 
 /** Render the home screen. The caller owns state, event handling, and the set builder dialog. */
-export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = null, sets = [], query = '', group = 'all', canResume = false, canCreate = false, sentenceCollection='core', extraProgress={}, conversationProgress={}, variationProgress={}, hanReviewProgress={}, numberProgress={}, conversationFilters={}, conversationFilterOptions={}, conversationDetailsOpen=false } = {}) {
+export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = null, sets = [], query = '', group = 'all', canResume = false, canCreate = false, sentenceCollection='core', extraProgress={}, conversationProgress={}, variationProgress={}, hanReviewProgress={}, numberProgress={}, allRandomCount=null, conversationFilters={}, conversationFilterOptions={}, conversationDetailsOpen=false } = {}) {
   const selectedCourse = courses.find(course => course.id === (activeDeck==='sentence' && sentenceCollection==='han-review'?'han-review':activeDeck)) || courses.find(course=>course.id===activeDeck);
   const available = selectedCourse?.available !== false;
   const normalizedQuery = searchValue(query).trim();
@@ -135,10 +135,13 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
   const modeSwitch=`<div class="home-mode-switch" role="group" aria-label="演習モード">${modes.map(item => `<button type="button" data-home-mode="${item.id}" aria-pressed="${selectedMode === item.id}" title="${esc(item.direction)}"><strong lang="ko">${item.label}</strong><span>${esc(item.direction)}</span></button>`).join('')}</div>`;
   const setsTitle=`<h2 id="home-sets-title"${compact?' class="sr-only"':''} tabindex="-1">${esc(collectionTitle)}<span>の${itemLabel}</span></h2>`;
   const startButton=`<button type="button" class="home-button home-button-primary home-start" ${conversation ? 'title="未演習のシーンをランダムに選んで開始" ' : variation ? 'title="未演習のセットをランダムに選んで開始" ' : ''}data-start-practice${canStart ? '' : ' disabled'}>${conversation?(noUnpracticed?'未演習のシーンはありません':'レッスンを開始する'):variation?(noUnpracticed?'未演習のセットはありません':selectedScene?`${esc(selectedScene.label)}で練習する`:'練習を開始する'):extra?'extraの演習を開始する':'演習を開始する'}</button>`;
-  const randomCount=progressFor(hanReviewProgress).total || selectedCourse?.count || 0;
-  const reviewStart=hanReview?`<div>${startButton}<p>未演習のセットを選び、元の文から順番に</p></div><div><button type="button" class="home-button home-button-secondary home-start" data-start-random-review${available && randomCount ? '' : ' disabled'}>全文章をランダムで練習</button><p>全${number(randomCount)}文・練習済みも含めてシャッフル</p></div>`:'';
+  const randomSource=hanReview?hanReviewProgress:conversation?conversationProgress:variation?variationProgress:extra?extraProgress:selectedCourse;
+  const randomCount=count(allRandomCount ?? (progressFor(randomSource).total || (hanReview?selectedCourse?.count:0)));
+  const randomButton=`<button type="button" class="home-button home-button-secondary home-start" data-start-all-random${available && randomCount ? '' : ' disabled'}>全部シャッフルで演習</button>`;
+  const randomChoice=`<div class="home-start-choice">${randomButton}<p>${esc(collectionTitle)}の全${number(randomCount)}${activeDeck==='sentence'?'文':'枚'}・セットを混ぜて出題</p></div>`;
+  const lessonStart=`<div class="home-start-choice">${startButton}<p>${conversation?'未演習のレッスンを選び、会話の順番に':'未演習のセットを選び、元の文から順番に'}</p></div>${randomChoice}`;
   const numbers=progressFor(numberProgress);
-  const numberCourse=activeDeck==='sentence' && sentenceCollection==='variation' && numbers.total ? `<section class="home-number-course" aria-label="数字特訓"><div><h2>数字特訓 <span>${number(numberProgress.lessonCount)}セット・${number(numbers.total)}文</span></h2><p>時刻・金額・距離・年齢から、注文数・日付・電話番号まで。数字をハングルで答えよう。</p></div><div class="home-number-actions"><button type="button" class="home-button home-button-secondary" data-open-number-course aria-pressed="${group==='scene:numbers'}">セットを選ぶ</button><button type="button" class="home-button home-button-primary" data-start-random-numbers${available?'':' disabled'}>ランダム演習</button><button type="button" class="home-button home-button-secondary" data-list-group="scene:numbers">一覧</button><a href="./data/number-course.csv" download>教材CSV</a></div></section>`:'';
+  const numberCourse=activeDeck==='sentence' && sentenceCollection==='variation' && numbers.total ? `<section class="home-number-course" aria-label="数字特訓"><div><h2>数字特訓 <span>${number(numberProgress.lessonCount)}セット・${number(numbers.total)}文</span></h2><p>時刻・金額・距離・年齢から、注文数・日付・電話番号まで。数字をハングルで答えよう。</p></div><div class="home-number-actions"><button type="button" class="home-button home-button-secondary" data-open-number-course aria-pressed="${group==='scene:numbers'}">セットを選ぶ</button><button type="button" class="home-button home-button-primary" data-start-random-numbers${available?'':' disabled'}>数字を全部シャッフル</button><button type="button" class="home-button home-button-secondary" data-list-group="scene:numbers">一覧</button><a href="./data/number-course.csv" download>教材CSV</a></div></section>`:'';
   return `<div class="study-home${compact?'':' study-home-cards'}">
     <h1 class="sr-only">ホーム</h1>
     ${compact?`<div class="home-toolbar">
@@ -147,12 +150,12 @@ export function renderStudyHome({ courses = [], activeDeck = 'kanji', mode = nul
     </div>`:`<div class="home-courses" role="group" aria-label="教材を選ぶ">${courses.map(course => courseCard(course, activeDeck)).join('')}</div>`}
     ${hanReview?'<section class="home-review-intro" aria-label="han復習"><div><h2>han復習</h2><p>旅行で使った文を、言い換えて覚える。セット順でも、全文章を混ぜても練習できます。</p></div><a href="./data/han-review.csv" download>教材CSV</a></section>':''}
     ${numberCourse}
-    ${!(variation||conversation)||canResume?`<div class="home-start-actions">${variation||conversation?'':startButton}${canResume ? '<button type="button" class="home-resume" data-resume-study>演習を続ける</button>' : ''}</div>`:''}
+    ${!(variation||conversation)||canResume?`<div class="home-start-actions">${variation||conversation?'':`<div class="home-start-choice">${startButton}<p>出題設定に合わせて演習</p></div>${randomChoice}`}${canResume ? '<button type="button" class="home-resume" data-resume-study>演習を続ける</button>' : ''}</div>`:''}
     <section class="home-sets" aria-labelledby="home-sets-title">
       ${compact?setsTitle:`<div class="home-sets-heading">${setsTitle}${modeSwitch}</div>`}
       ${scenes.length?variationSceneControls(scenes,sets.length,group):''}
       ${genres.length?conversationGenreControls(genres,sets.length,group):''}
-      ${variation||conversation?`<div class="home-variation-start${hanReview?' home-review-start':''}">${hanReview?reviewStart:startButton}</div>`:''}
+      ${variation||conversation?`<div class="home-variation-start home-review-start">${lessonStart}</div>`:''}
       <div class="home-set-tools"><label class="home-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="set-search" type="search" value="${esc(query)}" aria-label="${searchLabel}" placeholder="${searchLabel}" autocomplete="off"></label>${canCreate ? '<button type="button" class="home-button home-create" data-create-set aria-haspopup="dialog"><span aria-hidden="true">＋</span>セットを作成</button>' : ''}</div>
       ${scenes.length||genres.length?'':`<div class="home-set-tabs" role="group" aria-label="${itemLabel}の種類"><button type="button" data-set-group="all" aria-pressed="${group === 'all'}">すべて</button>${shownGroups.map(value => `<button type="button" data-set-group="${esc(value)}" aria-pressed="${group === value}">${esc(value)}</button>`).join('')}</div>`}
       <div class="home-list-heading"><span class="home-set-results">${available ? `${number(filteredSets.length)} ${itemLabel}` : '読み込み中…'}</span><div class="home-legend" aria-label="評価の色">${STATUSES.map(status => `<span class="home-legend-item home-rating-${status.id}" title="${esc(status.label)}" aria-label="${esc(status.symbol)} ${esc(status.label)}"><i aria-hidden="true"></i><span aria-hidden="true">${status.symbol}</span></span>`).join('')}</div></div>

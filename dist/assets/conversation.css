@@ -10,4 +10,8 @@
 .conversation-notes span{display:inline-block;padding:2px 8px;margin-right:6px;background:#edf2fa;border-radius:6px}
 .conversation-notes p{margin:8px 0 0}
 .conversation-settings-note{padding:12px 16px;background:#f0f6ff;border-radius:10px;color:#42658f;font-size:.9rem}
+.conversation-random-context{margin:0 28px 16px;border:1px solid #dce6f4;border-radius:10px;text-align:left;background:#f8faff}
+.conversation-random-context>summary{padding:12px 16px;color:#526f96;font-size:.9rem;cursor:pointer}
+.conversation-random-context .conversation-context{margin:0 12px 12px}
+@media(max-width:600px){.conversation-random-context{margin:0 16px 12px}}
 @media(max-width:600px){.card-topline:has(.conversation-speaker){padding-bottom:12px}.conversation-speaker{font-size:.8rem}.conversation-context{margin:0 16px 4px;padding:12px;gap:10px}.conversation-context p{font-size:.9rem}.conversation-context-speaker{font-size:.72rem}.conversation-context p[lang=ja]{font-size:.8rem}}

@@ -48,3 +48,13 @@ test('independent reply patterns always show their original question without lea
   assert.ok(renderConversationPrompt({cards:replies.cards},2).includes('元の質問'));
   assert.equal(renderConversationPrompt(replies,3),'');
 });
+
+test('shuffled dialogue context is optional and closed, while ordered practice retains visible context',()=>{
+  const shuffled=renderConversationPrompt(lesson,1,{collapsed:true});
+  assert.match(shuffled,/<details class="conversation-random-context">/u);
+  assert.match(shuffled,/会話の流れを見る/u);
+  assert.ok(!shuffled.includes('<details class="conversation-random-context" open'));
+  assert.ok(shuffled.includes(lesson.cards[0].han));
+  assert.ok(!shuffled.includes(lesson.cards[1].han));
+  assert.ok(!renderConversationPrompt(lesson,1).includes('<details'));
+});

@@ -21,12 +21,12 @@ import { buildStudySets, cardsForStudySet, setProgress, projectSentenceSets } fr
 import { sentenceCollectionCards } from './sentence-collections.js?v=20261217';
 import { enrichConversationCards, buildConversationLessons } from './conversations.js?v=20261217';
 import { conversationFilterOptions, normalizeConversationFilters, conversationLessonSearchText, filterConversationLessons, unpracticedConversationLessons, randomConversationLesson } from './conversation-filters.js?v=3';
-import { renderConversationSpeaker, renderConversationPrompt, renderConversationNotes } from './conversation-view.js?v=3';
+import { renderConversationSpeaker, renderConversationPrompt, renderConversationNotes } from './conversation-view.js?v=20261225-3';
 import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=20261217';
 import { randomVariationLesson, unpracticedVariationLessons } from './variation-practice.js?v=2';
 import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=20261217';
 import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=20261225';
-import { renderStudyHome } from './study-home.js?v=20261225-2';
+import { renderStudyHome } from './study-home.js?v=20261225-3';
 import { variationSceneOptions, variationLessonSearchText } from './variation-scenes.js?v=20261225-2';
 import { filterVariationLessons, buildLessonLibrary, renderLibraryLessonHeading } from './lesson-library.js?v=20261225-2';
 import { parseCategorySheet } from './category-sheet.js?v=20261217';
@@ -188,12 +188,13 @@ function availableStudySets(id = activeDeck) {
 }
 function activeStudySet() {
   if (inRandomNumbers()) return { id:'all', label:'数字特訓・全文章ランダム', kind:'all', deckId:'sentence', collection:'variation' };
-  if (inRandomHanReview()) return { id:'all', label:'全文章ランダム', kind:'all', deckId:'sentence', collection:'han-review' };
+  if (inAllRandomPractice()) return { id:'all', label:'全部シャッフル', kind:'all', deckId:activeDeck, ...(activeDeck==='sentence'?{collection:sentenceCollection}:{}) };
   if (selectedSetIds[activeDeck] === 'default:all') return { id: 'all', label: 'すべて', kind: 'all', deckId: activeDeck, ...(activeDeck==='sentence'?{collection:sentenceCollection}:{}) };
   return availableStudySets().find(set => set.id === selectedSetIds[activeDeck])
     || (activeDeck === 'sentence' ? projectSentenceSets(availableStudySets('vocabulary')).map(set=>({...set,collection:sentenceCollection})).find(set=>set.id===selectedSetIds.sentence) : undefined);
 }
-function studyCards() { return inRandomNumbers() ? numberPracticeCards() : cardsForStudySet(cards, activeStudySet()); }
+function wholeCourseCards() { return activeDeck==='sentence' ? sentenceCollectionCards(cards,sentenceCollection) : cards; }
+function studyCards() { return inRandomNumbers() ? numberPracticeCards() : inAllRandomPractice() ? wholeCourseCards() : cardsForStudySet(cards, activeStudySet()); }
 function libraryGroupData() {
   if(view!=='library'||activeDeck!=='sentence'||libraryScope?.collection!==sentenceCollection)return null;
   return buildLessonLibrary({...libraryScope,lessons:inConversation()?allConversationLessons():allVariationLessons()});
@@ -203,7 +204,8 @@ function inConversation() { return activeDeck === 'sentence' && sentenceCollecti
 function inVariation() { return activeDeck === 'sentence' && ['variation','han-review'].includes(sentenceCollection); }
 function inRandomHanReview() { return activeDeck === 'sentence' && sentenceCollection === 'han-review' && selectedSetIds.sentence === 'han-review:random'; }
 function inRandomNumbers() { return activeDeck === 'sentence' && sentenceCollection === 'variation' && selectedSetIds.sentence === 'variation:numbers:random'; }
-function inRandomVariation() { return inRandomHanReview() || inRandomNumbers(); }
+function inAllRandomPractice() { return inRandomNumbers() || selectedSetIds[activeDeck] === (activeDeck==='sentence'?`${sentenceCollection}:random`:'random:all'); }
+function inRandomVariation() { return inVariation() && inAllRandomPractice(); }
 function inOrderedLesson() { return inConversation() || inVariation(); }
 function allVariationLessons(collection=sentenceCollection==='han-review'?'han-review':'variation') {
   return buildVariationLessons(sentenceCollectionCards(deckData.get('sentence')?.cards || [],collection));
@@ -263,7 +265,7 @@ function renderHome() {
   const variationProgress = { ...setProgress(sentenceCollectionCards(deckData.get('sentence')?.cards || [], 'variation'), records, settings.mode), lessonCount: variations.length };
   const hanReviewProgress = {...setProgress(sentenceCollectionCards(deckData.get('sentence')?.cards || [],'han-review'),records,settings.mode),lessonCount:reviewLessons.length};
   const numberProgress = {...setProgress(numberPracticeCards(),records,settings.mode),lessonCount:filterVariationLessons(variations,{group:'scene:numbers'}).length};
-  $('#home-view').innerHTML = renderStudyHome({ courses, activeDeck, mode: settings.mode, sets, query: homeQuery, group: homeGroup, sentenceCollection, extraProgress, conversationProgress, variationProgress, hanReviewProgress, numberProgress, conversationFilters, conversationFilterOptions: conversationFilterOptions(lessons), conversationDetailsOpen, canResume: !!(answers.size || submitted) && position < session.length });
+  $('#home-view').innerHTML = renderStudyHome({ courses, activeDeck, mode: settings.mode, sets, query: homeQuery, group: homeGroup, sentenceCollection, extraProgress, conversationProgress, variationProgress, hanReviewProgress, numberProgress, allRandomCount:wholeCourseCards().length, conversationFilters, conversationFilterOptions: conversationFilterOptions(lessons), conversationDetailsOpen, canResume: !!(answers.size || submitted) && position < session.length });
 }
 function switchSentenceCollection(next) {
   if (!['core','extra','conversation','variation','han-review'].includes(next) || next===sentenceCollection) return;
@@ -323,9 +325,12 @@ function startRandomVariationLesson() {
   if (lesson) chooseStudySet(lesson.id);
 }
 function startRandomHanReview() {
-  if (activeDeck !== 'sentence' || sentenceCollection !== 'han-review' || !sentenceCollectionCards(cards,'han-review').length) return;
+  if (activeDeck === 'sentence' && sentenceCollection === 'han-review') startAllRandomPractice();
+}
+function startAllRandomPractice() {
+  if (!wholeCourseCards().length) return;
   libraryScope=null;
-  selectedSetIds.sentence='han-review:random';
+  selectedSetIds[activeDeck]=activeDeck==='sentence'?`${sentenceCollection}:random`:'random:all';
   settings.sessionType='practice'; settings.scope='all';
   selected.clear(); revealedRows.clear(); rankFilter='all'; page=0;
   $('#library-search').value='';
@@ -401,7 +406,7 @@ function renderOverview() {
 }
 function renderSessionStats() {
   const right = [...answers.values()].filter(answer => answer.passed).length;
-  $('.session-label').textContent = inRandomNumbers() ? '数字特訓・ランダム' : inRandomHanReview() ? '全文章ランダム' : inVariation() ? '変形練習' : sessionLesson ? 'レッスン' : settings.sessionType === 'review' ? '復習' : activeDeck === 'kanji' && sessionScope === 'essential' ? '1周目' : '進捗';
+  $('.session-label').textContent = inRandomNumbers() ? '数字特訓・シャッフル' : inAllRandomPractice() ? '全部シャッフル' : inVariation() ? '変形練習' : sessionLesson ? 'レッスン' : settings.sessionType === 'review' ? '復習' : activeDeck === 'kanji' && sessionScope === 'essential' ? '1周目' : '進捗';
   $('#session-done').textContent = answers.size; $('#session-total').textContent = session.length;
   $('#session-score').textContent = `${settings.mode === 'write' ? '正解' : '○・◎'} ${right}`;
   $('#session-progress').style.width = `${session.length ? answers.size / session.length * 100 : 0}%`;
@@ -418,7 +423,7 @@ function renderSettings() {
   const totals = Object.fromEntries(STATUSES.map(item => [item.id, 0]));
   scopedCards.forEach(card => { totals[rank(card)] += 1; });
   const common = settingsTarget === 'common';
-  const lesson = inOrderedLesson() && !common;
+  const lesson = (inOrderedLesson() || inAllRandomPractice()) && !common;
   const reviewing = !common && draftSettings.sessionType === 'review';
   $$('[data-settings-target]').forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.settingsTarget === settingsTarget)); });
   $('[data-settings-target="course"]').textContent = `${activeDeck === 'kanji' ? '한漢' : getDeck(activeDeck).label}のみ`;
@@ -428,8 +433,8 @@ function renderSettings() {
   $('#settings-review-period').hidden = lesson || (!reviewing && !common);
   $('#settings-limit-section').hidden = lesson;
   $('#settings-order-section').hidden = lesson;
-  $('#conversation-settings-note').hidden = !inOrderedLesson();
-  $('#conversation-settings-note').textContent = inRandomVariation() ? `${inRandomNumbers()?'数字特訓':'han復習'}の全文章を、セットを混ぜてランダムに練習します。練習済みの文も含め、1周で各文を1回ずつ出題します。` : inVariation() ? `${sentenceCollectionTitle()}は元の文から順番に、1セットずつ練習します。評価・枚数・復習待ちで途中の文を省きません。` : 'conversationは会話順に、1レッスンずつ進みます。';
+  $('#conversation-settings-note').hidden = !inOrderedLesson() && !inAllRandomPractice();
+  $('#conversation-settings-note').textContent = inAllRandomPractice() ? `${inRandomNumbers()?'数字特訓':activeDeck==='sentence'&&sentenceCollection!=='core'?sentenceCollectionTitle():getDeck(activeDeck).label}の全問題を、セット・ジャンルに関係なくシャッフルします。練習済みも含め、1周で各問題を1回ずつ出題します。` : inVariation() ? `${sentenceCollectionTitle()}は元の文から順番に、1セットずつ練習します。評価・枚数・復習待ちで途中の文を省きません。` : 'conversationは会話順に、1レッスンずつ進みます。';
   $('#settings-review-days').innerHTML = choiceButtons('reviewDays', [[1,'24時間'],[7,'7日'],[30,'30日'],[0,'履歴すべて']]);
   const presets = [{id:'default', label:'未演習・❌以下', ratings:['hard','again','unseen']}, {id:'all', label:'すべて', ratings:STATUSES.map(item => item.id)}, {id:'weak', label:'苦手を集中', ratings:['hard','again','unsure']}, {id:'new', label:'未演習から', ratings:['unseen']}];
   $('#settings-presets').innerHTML = presets.map(item => `<button type="button" class="preset-button" data-preset="${item.id}" aria-pressed="${!draftSettings.recentMistakesDays && !draftSettings.excludeRecentDays && item.ratings.length === draftSettings.ratings.length && item.ratings.every(id => draftSettings.ratings.includes(id))}">${item.label}</button>`).join('');
@@ -448,7 +453,7 @@ function renderSettings() {
   $('#settings-match-label').hidden = common;
   $('#settings-common-label').hidden = !common;
   $('#save-settings').hidden = common;
-  $('#apply-settings').textContent = common ? '設定を保存' : amount ? inRandomVariation() ? 'ランダム演習を開始' : lesson ? 'レッスンを開始' : `${amount.toLocaleString('ja-JP')}枚で始める` : '対象がありません';
+  $('#apply-settings').textContent = common ? '設定を保存' : amount ? inAllRandomPractice() ? 'シャッフル演習を開始' : lesson ? 'レッスンを開始' : `${amount.toLocaleString('ja-JP')}枚で始める` : '対象がありません';
   $('#apply-settings').disabled = !common && !amount;
 }
 
@@ -456,11 +461,12 @@ function speakQuestion() {
   return speakReadingQuestion({ speaker, card: loaded ? session[position] : null, mode: settings.mode, view, visible: document.visibilityState === 'visible' });
 }
 function startSession(custom = null, { all = false, autoplay = false } = {}) {
+  if (custom !== null && inAllRandomPractice()) { selectedSetIds[activeDeck]='default:all';savePreferences(); }
   clearLibrarySentence();sentenceWordMode=null;
   composing = false; compositionEndedAt = 0;
   sessionCards = cards;
   sessionLesson = null;
-  if (inRandomVariation()) {
+  if (inAllRandomPractice()) {
     // Explicit whole-course recall: every sentence once, independently of set order or ratings.
     session = makeSession(studyCards(), {limit:'all',shuffle:true});
   } else if (inVariation()) {
@@ -569,16 +575,19 @@ function renderCard() {
   const result = revealed && (writing || submitted) ? `<div class="result-banner${writeResult === null ? ' unanswered' : writeResult ? '' : ' wrong'}" role="status">${writeResult === null ? '<span class="rating-symbol">ー</span>' : icon(writeResult ? 'check-circle' : 'repeat')}<strong>${writeResult === null ? '未回答' : writeResult ? '正解' : '不正解'}</strong>${writeResult === null ? '' : '<span>自動採点</span>'}</div>${writing && submitted ? `<p class="write-submission">あなたの解答：<span lang="ko">${esc(submitted)}</span></p>` : ''}` : '';
   const sentenceReference = revealed && activeDeck === 'sentence' ? renderSentenceWords(card, deckData.get('vocabulary')?.cards || [], records, sentenceWordMode||settings.mode,sentenceWordSheet.inlineState()) + (inConversation() ? renderConversationNotes(card) : '') : '';
   const variationLesson = inVariation() ? sessionLesson || allVariationLessons().find(lesson=>lesson.cards.some(item=>item.id===card.id)) : null;
+  const conversationLesson = inConversation() ? sessionLesson || allConversationLessons().find(lesson=>lesson.cards.some(item=>item.id===card.id)) : null;
   const lessonPosition = sessionLesson ? position : variationLesson?.cards.findIndex(item=>item.id===card.id);
-  const lessonPrompt = variationLesson ? renderVariationPrompt(variationLesson, lessonPosition, { mode: settings.mode, randomized: !sessionLesson }) : sessionLesson ? renderConversationPrompt(sessionLesson, position) : '';
+  const conversationPosition = sessionLesson ? position : conversationLesson?.cards.findIndex(item=>item.id===card.id);
+  const lessonPrompt = variationLesson ? renderVariationPrompt(variationLesson, lessonPosition, { mode: settings.mode, randomized: !sessionLesson }) : conversationLesson ? renderConversationPrompt(conversationLesson, conversationPosition, {collapsed:!sessionLesson}) : '';
   const variationAnswer = revealed && inVariation() ? renderVariationAnswer(card, variationLesson?.baseCard) : '';
-  el.innerHTML = `<div class="card-topline">${inConversation() && sessionLesson ? renderConversationSpeaker(card) : ''}${badge(selectedRating || rank(card))}</div>${lessonPrompt}<div class="question-area">${questionMarkup(card)}${input}</div>${result}${!writing && revealed && submitted ? `<p class="write-submission">あなたの解答：${esc(submitted)}</p>` : ''}${revealed ? `<div class="answer-panel${activeDeck === 'sentence' ? ' sentence-answer' : ''}">${answerRows(card)}</div>${variationAnswer}` : ''}<div class="card-action-area">${actions}</div>${sentenceReference ? `<div class="sentence-reference">${sentenceReference}</div>` : ''}${revealed && activeDeck !== 'sentence' ? (activeDeck === 'vocabulary' ? renderVocabularyExample(card, findWordKanjiReferences(wordKanjiReferences, card.han)) : renderTopikUsage(topikExamples, card.han, topikState)) : ''}`;
+  el.innerHTML = `<div class="card-topline">${conversationLesson ? renderConversationSpeaker(card) : ''}${badge(selectedRating || rank(card))}</div>${lessonPrompt}<div class="question-area">${questionMarkup(card)}${input}</div>${result}${!writing && revealed && submitted ? `<p class="write-submission">あなたの解答：${esc(submitted)}</p>` : ''}${revealed ? `<div class="answer-panel${activeDeck === 'sentence' ? ' sentence-answer' : ''}">${answerRows(card)}</div>${variationAnswer}` : ''}<div class="card-action-area">${actions}</div>${sentenceReference ? `<div class="sentence-reference">${sentenceReference}</div>` : ''}${revealed && activeDeck !== 'sentence' ? (activeDeck === 'vocabulary' ? renderVocabularyExample(card, findWordKanjiReferences(wordKanjiReferences, card.han)) : renderTopikUsage(topikExamples, card.han, topikState)) : ''}`;
   sentenceWordSheet.refresh();
 }
 function renderComplete(el) {
   const right = [...answers.values()].filter(answer => answer.passed).length;
-  if (inRandomVariation()) {
-    el.innerHTML = `<div class="complete-state"><h2>ランダム演習完了</h2><p>全${session.length}文 / ${right}文${settings.mode === 'write' ? '正解' : 'が○・◎'}</p><div class="complete-actions"><button class="button secondary previous-button" data-action="previous">${icon('arrow')}前へ</button><button class="button secondary" data-view="home">セット一覧</button><button class="button primary" data-action="repeat-variation">もう一度シャッフルして練習</button></div></div>`;
+  if (inAllRandomPractice()) {
+    const unit=activeDeck==='sentence'?'文':'枚';
+    el.innerHTML = `<div class="complete-state"><h2>シャッフル演習完了</h2><p>全${session.length}${unit} / ${right}${unit}${settings.mode === 'write' ? '正解' : 'が○・◎'}</p><div class="complete-actions"><button class="button secondary previous-button" data-action="previous">${icon('arrow')}前へ</button><button class="button secondary" data-view="home">セット一覧</button><button class="button primary" data-action="reshuffle-all">もう一度シャッフルして練習</button></div></div>`;
     return;
   }
   if (inVariation() && sessionLesson) {
@@ -1010,6 +1019,7 @@ function handleCardAction(action) {
   else if (action === 'reload') location.reload();
   else if (action === 'reload-examples') retryTopikExamples();
   else if (action === 'settings') openSettings();
+  else if (action === 'reshuffle-all' && inAllRandomPractice()) startSession(null, { autoplay: true });
   else if (action === 'repeat-variation' && inVariation()) startSession(null, { autoplay: true });
   else if (action === 'next-set') {
     if (sessionLesson) {
@@ -1046,6 +1056,7 @@ function bind() {
     if (target.hasAttribute('data-library-back')) { returnToLessonHome(); return; }
     if (target.dataset.homeMode && loaded) { switchMode(target.dataset.homeMode); return; }
     if (target.hasAttribute('data-start-practice') && loaded) { startDefaultPractice(); return; }
+    if (target.hasAttribute('data-start-all-random') && loaded) { startAllRandomPractice(); return; }
     if (target.hasAttribute('data-start-random-review') && loaded) { startRandomHanReview(); return; }
     if (target.hasAttribute('data-start-random-numbers') && loaded) { startRandomNumberPractice(); return; }
     if (target.hasAttribute('data-open-number-course') && loaded) { homeGroup='scene:numbers';homeQuery='';renderHome();return; }

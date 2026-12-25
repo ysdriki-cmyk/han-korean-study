@@ -116,8 +116,8 @@ function application({query='',group='all',sample=.999,availableIds=null,recordS
     pool(){throw new Error('variation entered the ordinary practice pool');},
     makePracticeSession(){throw new Error('variation entered the shuffled session builder');},
   });
-  const names=['inConversation','inVariation','inRandomHanReview','inRandomNumbers','inRandomVariation','allVariationLessons','numberPracticeCards','variationSearchText','matchingVariationLessons',
-    'activeStudySet','studyCards','defaultVariationSet','chooseStudySet','startRandomVariationLesson','startRandomHanReview','startRandomNumberPractice','startDefaultPractice','startSession'];
+  const names=['inConversation','inVariation','inRandomHanReview','inRandomNumbers','inAllRandomPractice','inRandomVariation','allVariationLessons','numberPracticeCards','variationSearchText','matchingVariationLessons',
+    'activeStudySet','wholeCourseCards','studyCards','defaultVariationSet','chooseStudySet','startRandomVariationLesson','startRandomHanReview','startAllRandomPractice','startRandomNumberPractice','startDefaultPractice','startSession'];
   vm.runInContext(`${names.map(appFunction).join('\n')}
     function setView(next){view=next;}
     globalThis.handlers={startDefaultPractice,startRandomVariationLesson,startRandomHanReview,startRandomNumberPractice,chooseStudySet,startSession,matchingVariationLessons};`,context);
@@ -193,7 +193,7 @@ test('han review all-random includes every review sentence once across sets, rat
   app.context.esc=value=>String(value);app.context.icon=()=>'';
   app.context.answers=new Map([[0,{passed:true}]]);
   const complete={innerHTML:''};app.context.complete(complete);
-  assert.match(complete.innerHTML,/ランダム演習完了/u);
+  assert.match(complete.innerHTML,/シャッフル演習完了/u);
   assert.match(complete.innerHTML,/全197文 \/ 1文正解/u);
   assert.match(complete.innerHTML,/もう一度シャッフルして練習/u);
   app.context.position=197;app.sample=.8;
