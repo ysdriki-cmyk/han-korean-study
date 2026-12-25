@@ -41,16 +41,17 @@ export function variationDifference(before, after) {
 }
 
 /** Only the base may be offered as a hint; the current answer stays hidden. */
-export function renderVariationPrompt(lesson, position, { mode = 'write' } = {}) {
+export function renderVariationPrompt(lesson, position, { mode = 'write', randomized = false } = {}) {
   const card = lesson?.cards?.[position];
   if (!card) return '';
   const metadata = card.variation || {}, base = lesson.baseCard;
   const combined = /組み合わせ|応用|まとめ|自力/u.test(metadata.type || '');
   const context = [metadata.speechStyle, metadata.audience].map(clean).filter(Boolean).join(' · ');
+  const hideBase = combined || randomized;
   const hint = position > 0 && base && clean(base.han) !== clean(card.han)
-    ? `<details class="variation-base"${combined ? '' : ' open'}><summary>元の文${combined ? 'を見る' : ''}</summary><p lang="ko">${esc(base.han)}${speechButton(base.han)}</p>${mode === 'write' ? `<span>${esc(base.kanji)}</span>` : ''}</details>` : '';
+    ? `<details class="variation-base"${hideBase ? '' : ' open'}><summary>元の文${hideBase ? 'を見る' : ''}</summary><p lang="ko">${esc(base.han)}${speechButton(base.han)}</p>${mode === 'write' ? `<span>${esc(base.kanji)}</span>` : ''}</details>` : '';
   const instruction = mode === 'write' ? metadata.instruction || '日本語を韓国語で表してみましょう。' : '文の意味を答えてみましょう。';
-  return `<section class="variation-prompt" aria-label="変形の練習"><div class="variation-step"><span>${position + 1} / ${lesson.cards.length}</span><strong>${esc(metadata.type || (position === 0 ? '基本の文' : '変形'))}</strong></div><p class="variation-instruction">${esc(instruction)}</p>${context ? `<p class="variation-context">${esc(context)}</p>` : ''}${hint}</section>`;
+  return `<section class="variation-prompt" aria-label="変形の練習"><div class="variation-step"><span>${randomized ? esc(lesson.label) : `${position + 1} / ${lesson.cards.length}`}</span><strong>${esc(metadata.type || (position === 0 ? '基本の文' : '変形'))}</strong></div><p class="variation-instruction">${esc(instruction)}</p>${context ? `<p class="variation-context">${esc(context)}</p>` : ''}${hint}</section>`;
 }
 
 /** Comparison, editing notes and accepted answers appear after recall only. */

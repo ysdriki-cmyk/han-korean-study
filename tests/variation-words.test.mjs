@@ -102,4 +102,23 @@ test('the actual variation study card reveals word controls only after the answe
   vm.runInContext('renderCard();',context);
   assert.match(element.innerHTML,/data-sentence-word-open="9"/u);
   assert.match(element.innerHTML,/使用単語/u);
+
+  // A shuffled derived sentence can be first; its references must come from its own family.
+  const base={...card,id:'sentence:random-base',han:'김밥을 먹어요.',kanji:'キンパを食べます。',variation:{...card.variation,order:1}};
+  const derived={...card,variation:{...card.variation,order:2}};
+  const lesson=buildVariationLessons([base,derived])[0];
+  context.session=[derived,base];context.sessionLesson=null;context.revealed=false;
+  context.allVariationLessons=()=>[lesson];
+  vm.runInContext('renderCard();',context);
+  assert.match(element.innerHTML,/元の文を見る/u);
+  assert.doesNotMatch(element.innerHTML,/variation-base" open/u);
+  assert.doesNotMatch(element.innerHTML,/使用単語/u);
+  context.renderVariationAnswer=(actual,actualBase)=>{
+    assert.equal(actual.id,derived.id);assert.equal(actualBase.id,base.id);
+    return renderVariationAnswer(actual,actualBase);
+  };
+  context.revealed=true;
+  vm.runInContext('renderCard();',context);
+  assert.match(element.innerHTML,/variation-comparison/u);
+  assert.match(element.innerHTML,/data-sentence-word-open="9"/u);
 });

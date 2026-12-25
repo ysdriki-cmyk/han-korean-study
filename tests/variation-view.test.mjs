@@ -33,6 +33,14 @@ test('reading prompts never disclose the current Japanese meaning through writin
   }
 });
 
+test('randomized prompts identify the sentence family and keep its base hint closed',()=>{
+  const html=renderVariationPrompt(lesson,1,{mode:'write',randomized:true});
+  assert.ok(html.includes(lesson.label));
+  assert.ok(html.includes('元の文を見る'));
+  assert.ok(!html.includes('variation-base" open'));
+  assert.ok(!html.includes(lesson.cards[1].han));
+});
+
 test('difference marks retain complete Korean strings, escaped markup and composed characters', () => {
   const withoutMarks = html => html.replace(/<\/?mark[^>]*>/gu, '');
   for (const [before, after] of [['김밥을 먹었어.', '어제 김밥을 먹었어.'], ['김밥을 먹었어.', '김밥을 먹었어요.'], ['😀 가', '😀 나'], ['가', '가']]) {

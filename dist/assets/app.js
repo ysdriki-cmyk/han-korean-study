@@ -25,8 +25,8 @@ import { renderConversationSpeaker, renderConversationPrompt, renderConversation
 import { buildVariationLessons, matchVariationAnswer } from './variations.js?v=20261217';
 import { randomVariationLesson, unpracticedVariationLessons } from './variation-practice.js?v=2';
 import { parseVariationContent, combineSentenceSources } from './variation-content.js?v=20261217';
-import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=1';
-import { renderStudyHome } from './study-home.js?v=20261217';
+import { renderVariationPrompt, renderVariationAnswer } from './variation-view.js?v=20261225';
+import { renderStudyHome } from './study-home.js?v=20261225';
 import { variationSceneOptions, variationLessonSearchText } from './variation-scenes.js';
 import { filterVariationLessons, buildLessonLibrary, renderLibraryLessonHeading } from './lesson-library.js?v=20261217';
 import { parseCategorySheet } from './category-sheet.js?v=20261217';
@@ -35,6 +35,7 @@ import { applyBulkRating, undoBulkRating } from './bulk-rating.js';
 import { createLearningBackupControls } from './learning-backup-controls.js?v=20261217';
 import { takeLearningTransferLink } from './learning-transfer-controls.js?v=20261217';
 import { hanReviewCards } from './han-review.js?v=20261217';
+import { makeSession } from './core.js';
 
 const pendingTransferKey=takeLearningTransferLink();
 
@@ -185,6 +186,7 @@ function availableStudySets(id = activeDeck) {
   return sheetSetsLoaded ? sheetSets.filter(set => set.deckId === id) : generated;
 }
 function activeStudySet() {
+  if (inRandomHanReview()) return { id:'all', label:'全文章ランダム', kind:'all', deckId:'sentence', collection:'han-review' };
   if (selectedSetIds[activeDeck] === 'default:all') return { id: 'all', label: 'すべて', kind: 'all', deckId: activeDeck, ...(activeDeck==='sentence'?{collection:sentenceCollection}:{}) };
   return availableStudySets().find(set => set.id === selectedSetIds[activeDeck])
     || (activeDeck === 'sentence' ? projectSentenceSets(availableStudySets('vocabulary')).map(set=>({...set,collection:sentenceCollection})).find(set=>set.id===selectedSetIds.sentence) : undefined);
@@ -197,6 +199,7 @@ function libraryGroupData() {
 function libraryCards() { return libraryGroupData()?.cards || studyCards(); }
 function inConversation() { return activeDeck === 'sentence' && sentenceCollection === 'conversation'; }
 function inVariation() { return activeDeck === 'sentence' && ['variation','han-review'].includes(sentenceCollection); }
+function inRandomHanReview() { return activeDeck === 'sentence' && sentenceCollection === 'han-review' && selectedSetIds.sentence === 'han-review:random'; }
 function inOrderedLesson() { return inConversation() || inVariation(); }
 function allVariationLessons(collection=sentenceCollection==='han-review'?'han-review':'variation') {
   return buildVariationLessons(sentenceCollectionCards(deckData.get('sentence')?.cards || [],collection));
@@ -313,6 +316,15 @@ function startRandomVariationLesson() {
   const lesson = randomVariationLesson(candidates, { excludeId: lastVariationLessonId });
   if (lesson) chooseStudySet(lesson.id);
 }
+function startRandomHanReview() {
+  if (activeDeck !== 'sentence' || sentenceCollection !== 'han-review' || !sentenceCollectionCards(cards,'han-review').length) return;
+  libraryScope=null;
+  selectedSetIds.sentence='han-review:random';
+  settings.sessionType='practice'; settings.scope='all';
+  selected.clear(); revealedRows.clear(); rankFilter='all'; page=0;
+  $('#library-search').value='';
+  savePreferences(); syncSettingsForm(); startSession(); setView('study'); speakQuestion();
+}
 function startDefaultPractice() {
   if (inConversation()) {
     startRandomConversationLesson();
@@ -374,7 +386,7 @@ function renderOverview() {
 }
 function renderSessionStats() {
   const right = [...answers.values()].filter(answer => answer.passed).length;
-  $('.session-label').textContent = inVariation() ? '変形練習' : sessionLesson ? 'レッスン' : settings.sessionType === 'review' ? '復習' : activeDeck === 'kanji' && sessionScope === 'essential' ? '1周目' : '進捗';
+  $('.session-label').textContent = inRandomHanReview() ? '全文章ランダム' : inVariation() ? '変形練習' : sessionLesson ? 'レッスン' : settings.sessionType === 'review' ? '復習' : activeDeck === 'kanji' && sessionScope === 'essential' ? '1周目' : '進捗';
   $('#session-done').textContent = answers.size; $('#session-total').textContent = session.length;
   $('#session-score').textContent = `${settings.mode === 'write' ? '正解' : '○・◎'} ${right}`;
   $('#session-progress').style.width = `${session.length ? answers.size / session.length * 100 : 0}%`;
@@ -402,7 +414,7 @@ function renderSettings() {
   $('#settings-limit-section').hidden = lesson;
   $('#settings-order-section').hidden = lesson;
   $('#conversation-settings-note').hidden = !inOrderedLesson();
-  $('#conversation-settings-note').textContent = inVariation() ? `${sentenceCollectionTitle()}は元の文から順番に、1セットずつ練習します。評価・枚数・復習待ちで途中の文を省きません。` : 'conversationは会話順に、1レッスンずつ進みます。';
+  $('#conversation-settings-note').textContent = inRandomHanReview() ? 'han復習の全文章を、セットを混ぜてランダムに練習します。練習済みの文も含め、1周で各文を1回ずつ出題します。' : inVariation() ? `${sentenceCollectionTitle()}は元の文から順番に、1セットずつ練習します。評価・枚数・復習待ちで途中の文を省きません。` : 'conversationは会話順に、1レッスンずつ進みます。';
   $('#settings-review-days').innerHTML = choiceButtons('reviewDays', [[1,'24時間'],[7,'7日'],[30,'30日'],[0,'履歴すべて']]);
   const presets = [{id:'default', label:'未演習・❌以下', ratings:['hard','again','unseen']}, {id:'all', label:'すべて', ratings:STATUSES.map(item => item.id)}, {id:'weak', label:'苦手を集中', ratings:['hard','again','unsure']}, {id:'new', label:'未演習から', ratings:['unseen']}];
   $('#settings-presets').innerHTML = presets.map(item => `<button type="button" class="preset-button" data-preset="${item.id}" aria-pressed="${!draftSettings.recentMistakesDays && !draftSettings.excludeRecentDays && item.ratings.length === draftSettings.ratings.length && item.ratings.every(id => draftSettings.ratings.includes(id))}">${item.label}</button>`).join('');
@@ -421,7 +433,7 @@ function renderSettings() {
   $('#settings-match-label').hidden = common;
   $('#settings-common-label').hidden = !common;
   $('#save-settings').hidden = common;
-  $('#apply-settings').textContent = common ? '設定を保存' : amount ? lesson ? 'レッスンを開始' : `${amount.toLocaleString('ja-JP')}枚で始める` : '対象がありません';
+  $('#apply-settings').textContent = common ? '設定を保存' : amount ? inRandomHanReview() ? 'ランダム演習を開始' : lesson ? 'レッスンを開始' : `${amount.toLocaleString('ja-JP')}枚で始める` : '対象がありません';
   $('#apply-settings').disabled = !common && !amount;
 }
 
@@ -433,7 +445,10 @@ function startSession(custom = null, { all = false, autoplay = false } = {}) {
   composing = false; compositionEndedAt = 0;
   sessionCards = cards;
   sessionLesson = null;
-  if (inVariation()) {
+  if (inRandomHanReview()) {
+    // Explicit whole-course recall: every sentence once, independently of set order or ratings.
+    session = makeSession(studyCards(), {limit:'all',shuffle:true});
+  } else if (inVariation()) {
     if (activeStudySet()?.kind !== 'variation') selectedSetIds.sentence = defaultVariationSet()?.id || '';
     sessionLesson = buildVariationLessons(studyCards()).find(lesson => lesson.id === selectedSetIds.sentence) || null;
     session = sessionLesson ? [...sessionLesson.cards] : [];
@@ -538,13 +553,19 @@ function renderCard() {
   const input = writing && !revealed ? `<form id="write-form" class="write-form"><label class="writing-input-label" for="hangul-input">韓国語で書く</label>${activeDeck === 'sentence' ? `<textarea id="hangul-input" rows="3" placeholder="韓国語の例文を入力" lang="ko" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(submitted)}</textarea>` : `<input id="hangul-input" placeholder="ここに韓国語を入力" lang="ko" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(submitted)}">`}</form>` : !writing && !revealed ? `<div class="write-form recall-form"><label class="writing-input-label" for="recall-input">答えを書いてみる</label><textarea id="recall-input" rows="2" placeholder="${esc(getDeck(activeDeck).answerLabel)}を入力（任意）" autocomplete="off">${esc(submitted)}</textarea></div>` : '';
   const result = revealed && (writing || submitted) ? `<div class="result-banner${writeResult === null ? ' unanswered' : writeResult ? '' : ' wrong'}" role="status">${writeResult === null ? '<span class="rating-symbol">ー</span>' : icon(writeResult ? 'check-circle' : 'repeat')}<strong>${writeResult === null ? '未回答' : writeResult ? '正解' : '不正解'}</strong>${writeResult === null ? '' : '<span>自動採点</span>'}</div>${writing && submitted ? `<p class="write-submission">あなたの解答：<span lang="ko">${esc(submitted)}</span></p>` : ''}` : '';
   const sentenceReference = revealed && activeDeck === 'sentence' ? renderSentenceWords(card, deckData.get('vocabulary')?.cards || [], records, sentenceWordMode||settings.mode,sentenceWordSheet.inlineState()) + (inConversation() ? renderConversationNotes(card) : '') : '';
-  const lessonPrompt = inVariation() && sessionLesson ? renderVariationPrompt(sessionLesson, position, { mode: settings.mode }) : sessionLesson ? renderConversationPrompt(sessionLesson, position) : '';
-  const variationAnswer = revealed && inVariation() ? renderVariationAnswer(card, sessionLesson?.baseCard) : '';
+  const variationLesson = inVariation() ? sessionLesson || allVariationLessons().find(lesson=>lesson.cards.some(item=>item.id===card.id)) : null;
+  const lessonPosition = sessionLesson ? position : variationLesson?.cards.findIndex(item=>item.id===card.id);
+  const lessonPrompt = variationLesson ? renderVariationPrompt(variationLesson, lessonPosition, { mode: settings.mode, randomized: !sessionLesson }) : sessionLesson ? renderConversationPrompt(sessionLesson, position) : '';
+  const variationAnswer = revealed && inVariation() ? renderVariationAnswer(card, variationLesson?.baseCard) : '';
   el.innerHTML = `<div class="card-topline">${inConversation() && sessionLesson ? renderConversationSpeaker(card) : ''}${badge(selectedRating || rank(card))}</div>${lessonPrompt}<div class="question-area">${questionMarkup(card)}${input}</div>${result}${!writing && revealed && submitted ? `<p class="write-submission">あなたの解答：${esc(submitted)}</p>` : ''}${revealed ? `<div class="answer-panel${activeDeck === 'sentence' ? ' sentence-answer' : ''}">${answerRows(card)}</div>${variationAnswer}` : ''}<div class="card-action-area">${actions}</div>${sentenceReference ? `<div class="sentence-reference">${sentenceReference}</div>` : ''}${revealed && activeDeck !== 'sentence' ? (activeDeck === 'vocabulary' ? renderVocabularyExample(card, findWordKanjiReferences(wordKanjiReferences, card.han)) : renderTopikUsage(topikExamples, card.han, topikState)) : ''}`;
   sentenceWordSheet.refresh();
 }
 function renderComplete(el) {
   const right = [...answers.values()].filter(answer => answer.passed).length;
+  if (inRandomHanReview()) {
+    el.innerHTML = `<div class="complete-state"><h2>ランダム演習完了</h2><p>全${session.length}文 / ${right}文${settings.mode === 'write' ? '正解' : 'が○・◎'}</p><div class="complete-actions"><button class="button secondary previous-button" data-action="previous">${icon('arrow')}前へ</button><button class="button secondary" data-view="home">セット一覧</button><button class="button primary" data-action="repeat-variation">もう一度シャッフルして練習</button></div></div>`;
+    return;
+  }
   if (inVariation() && sessionLesson) {
     el.innerHTML = `<div class="complete-state"><h2>一文の練習完了</h2><p>${esc(sessionLesson.label)} · ${session.length}文</p><div class="complete-actions"><button class="button secondary previous-button" data-action="previous">${icon('arrow')}前へ</button><button class="button secondary" data-view="home">セット一覧</button><button class="button primary" data-action="repeat-variation">同じ文でもう一度</button>${nextVariationSet() ? '<button class="button secondary" data-action="next-set">次の文へ →</button>' : ''}</div></div>`;
     return;
@@ -1010,6 +1031,7 @@ function bind() {
     if (target.hasAttribute('data-library-back')) { returnToLessonHome(); return; }
     if (target.dataset.homeMode && loaded) { switchMode(target.dataset.homeMode); return; }
     if (target.hasAttribute('data-start-practice') && loaded) { startDefaultPractice(); return; }
+    if (target.hasAttribute('data-start-random-review') && loaded) { startRandomHanReview(); return; }
     if (target.hasAttribute('data-reset-conversation-filters') && inConversation()) {
       conversationFilters = normalizeConversationFilters({}); savePreferences(); renderHome(); return;
     }

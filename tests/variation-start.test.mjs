@@ -12,6 +12,7 @@ import { matchesVariationScene, variationLessonSearchText } from '../dist/assets
 import { applyBulkRating } from '../dist/assets/bulk-rating.js';
 import { filterVariationLessons } from '../dist/assets/lesson-library.js';
 import { hanReviewCards } from '../dist/assets/han-review.js';
+import { makeSession } from '../dist/assets/core.js';
 
 const card=(group,order,category)=>({
   id:`sentence:${group}-${order}`,sourceId:`${group}-${order}`,deckId:'sentence',tags:'#variation',
@@ -100,6 +101,7 @@ function application({query='',group='all',sample=.999,availableIds=null,recordS
     answers:new Map(),cardViews:new Map(),advancedPositions:new Set(),
     $:()=>search,
     buildVariationLessons,sentenceCollectionCards,cardsForStudySet,unpracticedVariationLessons,matchesVariationScene,variationLessonSearchText,filterVariationLessons,
+    makeSession:(items,options)=>makeSession(items,{...options,random:()=>randomSample}),
     availableStudySets:()=>sets,
     rank:item=>ratingFor(item,records,'read'),
     randomVariationLesson:(candidates,options)=>{
@@ -113,13 +115,12 @@ function application({query='',group='all',sample=.999,availableIds=null,recordS
     pool(){throw new Error('variation entered the ordinary practice pool');},
     makePracticeSession(){throw new Error('variation entered the shuffled session builder');},
   });
-  const names=['inConversation','inVariation','allVariationLessons','variationSearchText','matchingVariationLessons',
-    'defaultVariationSet','chooseStudySet','startRandomVariationLesson','startDefaultPractice','startSession'];
+  const names=['inConversation','inVariation','inRandomHanReview','allVariationLessons','variationSearchText','matchingVariationLessons',
+    'activeStudySet','defaultVariationSet','chooseStudySet','startRandomVariationLesson','startRandomHanReview','startDefaultPractice','startSession'];
   vm.runInContext(`${names.map(appFunction).join('\n')}
-    function activeStudySet(){return availableStudySets().find(set=>set.id===selectedSetIds.sentence);}
     function studyCards(){return cardsForStudySet(cards,activeStudySet());}
     function setView(next){view=next;}
-    globalThis.handlers={startDefaultPractice,startRandomVariationLesson,chooseStudySet,startSession,matchingVariationLessons};`,context);
+    globalThis.handlers={startDefaultPractice,startRandomVariationLesson,startRandomHanReview,chooseStudySet,startSession,matchingVariationLessons};`,context);
   return {context,handlers:context.handlers,choices,preferenceWrites,before,
     set sample(value){randomSample=value;},get spoken(){return spoken;},
   };
@@ -157,6 +158,65 @@ test('han review uses the actual ordered practice handlers without choosing ordi
   assert.equal(app.context.session[0].variation.order,1);
   assert.equal(app.choices[0].ids.length,33);
   assert.ok(app.choices[0].ids.every(id=>id.startsWith('variation:han-review-')));
+});
+
+test('han review all-random includes every review sentence once across sets, ratings and directions',()=>{
+  const app=application({sample:0,group:'scene:missing',query:'no matching set'});
+  const combined=[...cards,...hanReviewCards],before=JSON.stringify(combined);
+  app.context.cards=combined;app.context.deckData.set('sentence',{cards:combined});
+  app.context.sentenceCollection='han-review';
+  app.context.availableStudySets=()=>buildStudySets('sentence',combined,[],{collection:'han-review'});
+  app.context.records[hanReviewCards[3].id]={assessments:{read:{rating:'solid',attempts:10,dueAt:'2099-01-01T00:00:00Z'}}};
+  const recordsBefore=JSON.stringify(app.context.records);
+  app.handlers.startRandomHanReview();
+  assert.equal(app.context.view,'study');
+  assert.equal(app.context.selectedSetIds.sentence,'han-review:random');
+  assert.equal(app.context.sessionLesson,null);
+  assert.equal(app.context.session.length,197);
+  assert.deepEqual(new Set(ids(app.context.session)),new Set(ids(hanReviewCards)));
+  assert.notDeepEqual(ids(app.context.session),ids(hanReviewCards));
+  assert.ok(app.context.session.some((item,index)=>index>0 && item.variation.groupId!==app.context.session[index-1].variation.groupId));
+  assert.equal(app.choices.length,0);
+  assert.equal(JSON.stringify(combined),before);
+  assert.equal(JSON.stringify(app.context.records),recordsBefore);
+  assert.equal(app.context.settings.limit,'1');
+  app.context.settings.mode='write';app.sample=.5;
+  const firstRound=ids(app.context.session);
+  app.handlers.startSession(null,{autoplay:true});
+  assert.equal(app.context.session.length,197);
+  assert.equal(new Set(ids(app.context.session)).size,197);
+  assert.notDeepEqual(ids(app.context.session),firstRound);
+  assert.equal(app.context.position,0);
+  assert.equal(app.context.settings.mode,'write');
+  assert.equal(JSON.stringify(app.context.records),recordsBefore);
+  vm.runInContext(`${appFunction('renderComplete')}\n${appFunction('handleCardAction')}\nglobalThis.complete=renderComplete;globalThis.action=handleCardAction;`,app.context);
+  app.context.esc=value=>String(value);app.context.icon=()=>'';
+  app.context.answers=new Map([[0,{passed:true}]]);
+  const complete={innerHTML:''};app.context.complete(complete);
+  assert.match(complete.innerHTML,/ランダム演習完了/u);
+  assert.match(complete.innerHTML,/全197文 \/ 1文正解/u);
+  assert.match(complete.innerHTML,/もう一度シャッフルして練習/u);
+  app.context.position=197;app.sample=.8;
+  app.context.action('repeat-variation');
+  assert.equal(app.context.position,0);
+  assert.equal(app.context.session.length,197);
+  assert.equal(app.context.answers.size,0);
+  app.context.homeGroup='all';app.context.homeQuery='';
+  app.handlers.chooseStudySet('variation:han-review-contact');
+  assert.equal(app.context.session.length,6);
+  assert.equal(app.context.session[0].variation.order,1);
+  assert.equal(app.context.sessionLesson.id,'variation:han-review-contact');
+});
+
+test('the all-random action cannot mix another course or start an empty han review',()=>{
+  const app=application();
+  app.handlers.startRandomHanReview();
+  assert.equal(app.context.view,'home');
+  assert.equal(app.preferenceWrites.length,0);
+  app.context.sentenceCollection='han-review';
+  app.handlers.startRandomHanReview();
+  assert.equal(app.context.session.length,0);
+  assert.equal(app.preferenceWrites.length,0);
 });
 
 test('the actual start button filters partial attempts by direction while keeping manually rated sets eligible',()=>{
